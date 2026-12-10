@@ -1,0 +1,8 @@
+{
+  "name": "Grafeno",
+  "description": "Reproductor multimedia Android de alta gama con motor Media3/FFmpeg, shaders 2K+, subtitulado offline y catalogación privada.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

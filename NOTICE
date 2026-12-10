@@ -1,0 +1,25 @@
+Grafeno Android Video Player
+Copyright 2026 Grafeno Contributors
+
+This product includes software developed under open-source licenses, including:
+
+- Android Jetpack Libraries (AndroidX Core, Activity Compose, Lifecycle,
+  Navigation Compose, Room, DataStore, Biometric, DocumentFile, Palette,
+  Media3 ExoPlayer / Session / UI Compose / Extractor)
+  Copyright (C) The Android Open Source Project (Apache License 2.0)
+
+- NextLib Media3 FFmpeg Extensions (nextlib-media3ext)
+  Copyright (C) Anil Beesetti & FFmpeg Contributors (LGPL / GPL / Apache 2.0)
+
+- Coil (Coroutine Image Loader)
+  Copyright (C) Coil Contributors (Apache License 2.0)
+
+- OkHttp & Okio
+  Copyright (C) Square, Inc. (Apache License 2.0)
+
+- Kotlin Standard Library, Coroutines & Kotlinx Serialization
+  Copyright (C) JetBrains s.r.o. and Kotlin Contributors (Apache License 2.0)
+
+- Bundled Fonts (res/font/): Bebas Neue, Inter, JetBrains Mono, Nunito,
+  Outfit, Playfair Display, Plus Jakarta Sans, Space Grotesk, Syne
+  Licensed under the SIL Open Font License 1.1
