@@ -26,11 +26,9 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -97,6 +95,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -303,23 +302,29 @@ fun PlayerScreen(
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(
-        lifecycleOwner,
-        activity,
-        state.isInPipMode,
-        state.settings.allowBackgroundAudioPlayback,
-        state.engine.isPlaying,
-    ) {
+    val latestAllowBackground by rememberUpdatedState(state.settings.allowBackgroundAudioPlayback)
+    val latestIsPlaying by rememberUpdatedState(state.engine.isPlaying)
+    val latestIsInPipMode by rememberUpdatedState(state.isInPipMode)
+    DisposableEffect(lifecycleOwner, activity) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP &&
-                activity?.isChangingConfigurations != true &&
-                !state.isInPipMode
-            ) {
-                if (state.settings.allowBackgroundAudioPlayback && state.engine.isPlaying) {
-                    GrafenoPlaybackService.startIfNeeded(context)
-                } else {
-                    viewModel.pauseForBackgroundIfNeeded()
+            when (event) {
+                Lifecycle.Event.ON_START -> {
+                    GrafenoPlaybackService.stop(context)
                 }
+                Lifecycle.Event.ON_STOP -> {
+                    if (
+                        activity?.isChangingConfigurations != true &&
+                        activity?.isFinishing != true &&
+                        !latestIsInPipMode
+                    ) {
+                        if (latestAllowBackground && latestIsPlaying) {
+                            GrafenoPlaybackService.startIfNeeded(context)
+                        } else {
+                            viewModel.pauseForBackgroundIfNeeded()
+                        }
+                    }
+                }
+                else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -328,11 +333,25 @@ fun PlayerScreen(
         }
     }
 
+    var hasNavigatedBack by remember { mutableStateOf(false) }
+    val exitPlayer: () -> Unit = {
+        if (!hasNavigatedBack) {
+            hasNavigatedBack = true
+            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            GrafenoPlaybackService.stop(context)
+            viewModel.persistAndRelease()
+            onNavigateBack()
+        }
+    }
+
     DisposableEffect(Unit) {
         onDispose {
             onPrivateVideoSecurityChanged(false)
             if (activity?.isChangingConfigurations != true) {
                 GrafenoPlaybackService.stop(context)
+                if (!hasNavigatedBack) {
+                    viewModel.persistAndRelease()
+                }
             }
             activity?.let { act ->
                 act.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
@@ -342,7 +361,6 @@ fun PlayerScreen(
                 val controller = WindowCompat.getInsetsController(act.window, view)
                 controller.show(WindowInsetsCompat.Type.systemBars())
             }
-            viewModel.persistAndRelease()
         }
     }
 
@@ -363,10 +381,7 @@ fun PlayerScreen(
                 viewModel.toggleLock()
             }
         } else {
-            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            GrafenoPlaybackService.stop(context)
-            viewModel.persistAndRelease()
-            onNavigateBack()
+            exitPlayer()
         }
     }
 
@@ -522,13 +537,6 @@ fun PlayerScreen(
                 )
             }
         }
-
-        // 1.5 Easter Egg: 35mm Film Projector AGSL Optical Overlay (above video, below subtitles/HUD)
-        FilmProjector35mmOverlay(
-            enabled = state.settings.easterEggProjector35mm,
-            isInPip = state.isInPipMode,
-            modifier = Modifier.fillMaxSize(),
-        )
 
         // 2. Subtitle Overlay (Multi-Style Cinema Cues + Offline Dual-Line AI Subtitles)
         val dualSubtitleOutput = OfflineLiveSubtitleSandbox.buildDualDisplay(
@@ -702,24 +710,6 @@ fun PlayerScreen(
             )
         }
 
-        // 5.5 Easter Egg: Director's Cut & 12-Band Live PCM Audio Spectrum HUD (Draggable)
-        val timelineSnapshot by viewModel.timelineState.collectAsStateWithLifecycle()
-        DirectorsCutHudOverlay(
-            visible = state.settings.easterEggDirectorsCutHud,
-            isInPip = state.isInPipMode,
-            engineState = state.engine,
-            timelineState = timelineSnapshot,
-            accentColor = playerAccent,
-            maxWidthPx = boxWidthPx,
-            maxHeightPx = boxHeightPx,
-            onSampleSpectrum = viewModel::copySpectrumBands,
-            onClose = viewModel::closeDirectorsCutHud,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(top = 64.dp, end = 16.dp),
-        )
-
         // 6. Subtle Dynamic Top Notification Pill (aligned symmetrically with back button)
         val hasTopBarControls = state.controlsVisible && !state.isLocked && state.activeSheet == PlayerSheet.NONE
         val toastClearance by animateDpAsState(
@@ -811,12 +801,7 @@ fun PlayerScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(
-                        onClick = {
-                            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                            GrafenoPlaybackService.stop(context)
-                            viewModel.persistAndRelease()
-                            onNavigateBack()
-                        },
+                        onClick = exitPlayer,
                         modifier = Modifier
                             .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                             .testTag("player_back_button"),
@@ -829,7 +814,6 @@ fun PlayerScreen(
                         )
                     }
 
-                    val titleInteraction = remember { MutableInteractionSource() }
                     Text(
                         text = state.title,
                         style = MaterialTheme.typography.titleMedium.copy(
@@ -841,11 +825,6 @@ fun PlayerScreen(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
                             .weight(1f)
-                            .clickable(
-                                interactionSource = titleInteraction,
-                                indication = null,
-                                onClick = viewModel::onPlayerTitleTap,
-                            )
                             .padding(horizontal = 8.dp, vertical = 10.dp)
                             .testTag("player_title_text"),
                     )
@@ -983,16 +962,6 @@ fun PlayerScreen(
                         isScrubbingBar = false
                     },
                     onOpenSpeed = { viewModel.openSheet(PlayerSheet.SPEED) },
-                    onLongPressSpeed = {
-                        if (state.settings.enablePlayerHaptics) {
-                            if (hapticEngine != null) {
-                                hapticEngine.perform(GrafenoHapticEvent.WINDOW_OPEN, visualConfig)
-                            } else {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            }
-                        }
-                        viewModel.onSpeedButtonLongPress()
-                    },
                     onLock = {
                         if (state.settings.enablePlayerHaptics) {
                             if (hapticEngine != null) {
@@ -1066,12 +1035,7 @@ fun PlayerScreen(
                                 }
                             }
                             OutlinedButton(
-                                onClick = {
-                                    activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                                    GrafenoPlaybackService.stop(context)
-                                    viewModel.persistAndRelease()
-                                    onNavigateBack()
-                                },
+                                onClick = exitPlayer,
                                 shape = RoundedCornerShape(8.dp),
                             ) {
                                 Text("Volver", color = Color.White)
@@ -1165,7 +1129,6 @@ fun PlayerScreen(
                         modifier = when {
                             state.activeSheet == PlayerSheet.CHAPTERS -> Modifier
                                 .fillMaxWidth()
-                                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                                 .padding(bottom = 8.dp)
                             isAudioSubSheet && isLandscapeSheet -> Modifier
                                 .fillMaxSize()
@@ -1225,15 +1188,18 @@ fun PlayerScreen(
                                 onClose = viewModel::closeSheet,
                             )
 
-                            PlayerSheet.CHAPTERS -> EpisodeCarouselSheetContent(
-                                carouselState = state.episodeCarousel,
-                                accentColor = playerAccent,
-                                onSelectSeason = viewModel::selectCarouselSeason,
-                                onSelectEpisode = viewModel::switchEpisode,
-                                chapters = state.engine.chapters,
-                                currentPositionMs = timelineSnapshot.positionMs,
-                                onSelectChapter = viewModel::seekToChapter,
-                            )
+                            PlayerSheet.CHAPTERS -> {
+                                val chapterTimeline by viewModel.timelineState.collectAsStateWithLifecycle()
+                                EpisodeCarouselSheetContent(
+                                    carouselState = state.episodeCarousel,
+                                    accentColor = playerAccent,
+                                    onSelectSeason = viewModel::selectCarouselSeason,
+                                    onSelectEpisode = viewModel::switchEpisode,
+                                    chapters = state.engine.chapters,
+                                    currentPositionMs = chapterTimeline.positionMs,
+                                    onSelectChapter = viewModel::seekToChapter,
+                                )
+                            }
 
                             PlayerSheet.SPEED -> SpeedSheetContent(
                                 currentSpeed = state.engine.playbackSpeed,
@@ -1343,7 +1309,6 @@ private fun PlayerBottomTimelineDeck(
     onScrub: (Long) -> Unit,
     onScrubFinished: (Long) -> Unit,
     onOpenSpeed: () -> Unit,
-    onLongPressSpeed: () -> Unit,
     onLock: () -> Unit,
     onOpenChapters: () -> Unit,
     onOpenAudioSubtitles: () -> Unit,
@@ -1442,7 +1407,6 @@ private fun PlayerBottomTimelineDeck(
                 label = speedStr,
                 testTag = "speed_button",
                 onClick = onOpenSpeed,
-                onLongClick = onLongPressSpeed,
             )
 
             NetflixBottomAction(
@@ -1481,29 +1445,18 @@ private fun PlayerBottomTimelineDeck(
     }
 }
 
-@kotlin.OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun NetflixBottomAction(
     icon: ImageVector,
     label: String,
     testTag: String,
     onClick: () -> Unit,
-    onLongClick: (() -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier
             .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .clip(RoundedCornerShape(8.dp))
-            .then(
-                if (onLongClick != null) {
-                    Modifier.combinedClickable(
-                        onClick = onClick,
-                        onLongClick = onLongClick,
-                    )
-                } else {
-                    Modifier.clickable(onClick = onClick)
-                },
-            )
+            .clickable(onClick = onClick)
             .padding(horizontal = 7.dp, vertical = 10.dp)
             .testTag(testTag),
         verticalAlignment = Alignment.CenterVertically,
@@ -1560,7 +1513,7 @@ private fun NetflixTimelineScrubber(
         label = "netflix_track_height",
     )
 
-    BoxWithConstraints(
+    Box(
         modifier = modifier
             .height(36.dp)
             .pointerInput(safeDuration) {

@@ -135,7 +135,6 @@ data class GrafenoVisualConfig(
     val liquidGlassIntensity: Float = 0.78f,
     val isCeramicMatteActive: Boolean = false,
     val matteIntensity: Float = 0.68f,
-    val easterEggPrismOverdrive: Boolean = false,
 )
 
 val LocalGrafenoVisualConfig: ProvidableCompositionLocal<GrafenoVisualConfig> =
@@ -437,7 +436,6 @@ fun GrafenoTheme(
             liquidGlassIntensity = effective.liquidGlassIntensity,
             isCeramicMatteActive = effective.activeVisualPreset == VisualThemePreset.MATTE_MINIMAL,
             matteIntensity = effective.matteIntensity,
-            easterEggPrismOverdrive = effective.easterEggPrismOverdrive,
         )
     }
 
@@ -447,8 +445,7 @@ fun GrafenoTheme(
         effective.motionProfile != MotionProfile.INSTANT &&
         (
             effective.enableDualAliveFlow ||
-                effective.accentSpecialEffectMode != AccentSpecialEffectMode.NONE ||
-                effective.easterEggPrismOverdrive
+                effective.accentSpecialEffectMode != AccentSpecialEffectMode.NONE
             ) &&
         effective.enableGpuShaders
 

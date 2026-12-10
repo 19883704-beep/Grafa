@@ -203,6 +203,7 @@ class ExampleRobolectricTest {
     )
 
     var selectedPeriod by mutableStateOf(StatsPeriod.WEEK)
+    var iconTapCount = 0
     composeTestRule.setContent {
       GrafenoTheme(
         settings = UserPlayerSettings(
@@ -217,11 +218,25 @@ class ExampleRobolectricTest {
           onUpdateDailyGoalMinutes = {},
           onOpenPlayer = {},
           bottomPadding = 24.dp,
+          onStatsIconTap = { iconTapCount += 1 },
         )
       }
     }
 
     composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("stats_passport_trigger_button").assertExists()
+    composeTestRule.onNodeWithTag("stats_auto_ia_badge").assertDoesNotExist()
+    composeTestRule.onNodeWithTag("stats_open_passport_button").assertDoesNotExist()
+    composeTestRule.onNodeWithText("Auto IA").assertDoesNotExist()
+    composeTestRule.onNodeWithText("Pasaporte").assertDoesNotExist()
+
+    repeat(5) {
+      composeTestRule.onNodeWithTag("stats_passport_trigger_button").performClick()
+    }
+    composeTestRule.waitForIdle()
+    assertEquals(5, iconTapCount)
+    composeTestRule.onNodeWithTag("stats_open_passport_button").assertDoesNotExist()
+
     composeTestRule.onNodeWithTag("stats_live_session_card").assertExists()
     composeTestRule.onNodeWithTag("stats_period_today").performClick()
     composeTestRule.waitForIdle()

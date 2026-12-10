@@ -9,7 +9,6 @@ import androidx.media3.exoplayer.ExoPlayer
 import com.example.core.model.AudioChannelMixMode
 import com.example.core.model.BufferProfile
 import com.example.core.model.DecoderPreference
-import com.example.core.model.EasterEggId
 import com.example.core.model.EpisodeCarouselState
 import com.example.core.model.LiveWatchSession
 import com.example.core.model.MediaCategory
@@ -103,6 +102,7 @@ class PlayerViewModel(
 ) : ViewModel() {
 
     private val chromeState = MutableStateFlow(PlayerChromeState())
+    private var startVideoJob: Job? = null
     private var tickerJob: Job? = null
     private var trackObserverJob: Job? = null
     private var carouselObserverJob: Job? = null
@@ -114,8 +114,7 @@ class PlayerViewModel(
     private var lastTrackSignature: String = ""
     private var handledCompletionForUri: String? = null
     private var holdSpeedRestoreTarget: Float? = null
-    private var titleTapCount = 0
-    private var lastTitleTapElapsedMs = 0L
+    private var hasReleasedCurrentSession = false
 
     val playerInstance: StateFlow<ExoPlayer?> = playerSandbox.playerInstance
     val timelineState: StateFlow<PlayerTimelineState> = playerSandbox.timelineState
@@ -127,18 +126,6 @@ class PlayerViewModel(
                 .distinctUntilChanged()
                 .collect { mode ->
                     playerSandbox.updateSeekPrecision(mode)
-                }
-        }
-        viewModelScope.launch {
-            combine(
-                preferences.resolvedSettings.map { it.effective.easterEggDirectorsCutHud },
-                chromeState.map { it.isInPipMode },
-            ) { hudEnabled, inPip ->
-                hudEnabled && !inPip
-            }
-                .distinctUntilChanged()
-                .collect { shouldTap ->
-                    playerSandbox.setSpectrumTapEnabled(shouldTap)
                 }
         }
         offlineLiveSubtitleSandbox.refreshDownloadedModels()
@@ -173,10 +160,12 @@ class PlayerViewModel(
     )
 
     fun startVideo(videoUri: String, forceReload: Boolean = false) {
-        if (!forceReload && chromeState.value.videoUri == videoUri && playerSandbox.playerInstance.value != null) {
+        if (!forceReload && chromeState.value.videoUri == videoUri && (playerSandbox.playerInstance.value != null || startVideoJob?.isActive == true)) {
             return
         }
-        viewModelScope.launch {
+        hasReleasedCurrentSession = false
+        startVideoJob?.cancel()
+        startVideoJob = viewModelScope.launch {
             val item = repository.getVideoItem(videoUri)
             val savedState = repository.getPlaybackState(videoUri)
             val prefs = preferences.resolvedSettings.first().effective
@@ -711,67 +700,20 @@ class PlayerViewModel(
         chromeState.update { it.copy(toastMessage = null) }
     }
 
-    fun copySpectrumBands(dest: FloatArray) {
-        playerSandbox.copySpectrumBands(dest)
-    }
-
-    fun onPlayerTitleTap() {
-        val now = SystemClock.elapsedRealtime()
-        titleTapCount = if (now - lastTitleTapElapsedMs <= 2_200L) titleTapCount + 1 else 1
-        lastTitleTapElapsedMs = now
-
-        when {
-            titleTapCount in 5..6 -> {
-                val remaining = 7 - titleTapCount
-                showTransientToast("Calibrando bobina 35mm ($remaining)...")
-            }
-
-            titleTapCount >= 7 -> {
-                titleTapCount = 0
-                viewModelScope.launch {
-                    val current = preferences.resolvedSettings.first().effective
-                    val nextEnabled = !current.easterEggProjector35mm
-                    preferences.updateEasterEggProjector35mm(nextEnabled)
-                    val newlyUnlocked = preferences.unlockEasterEgg(EasterEggId.PROJECTOR_35MM)
-                    val totalUnlocked = preferences.settings.first().unlockedEasterEggs.size
-                    val msg = when {
-                        newlyUnlocked -> "Secreto desbloqueado ($totalUnlocked/${EasterEggId.entries.size}): ${EasterEggId.PROJECTOR_35MM.title}"
-                        nextEnabled -> "Proyector 35mm activado"
-                        else -> "Proyector 35mm desactivado"
-                    }
-                    showTransientToast(msg)
-                }
-            }
-        }
-    }
-
-    fun onSpeedButtonLongPress() {
-        viewModelScope.launch {
-            val current = preferences.resolvedSettings.first().effective
-            val nextEnabled = !current.easterEggDirectorsCutHud
-            preferences.updateEasterEggDirectorsCutHud(nextEnabled)
-            val newlyUnlocked = preferences.unlockEasterEgg(EasterEggId.DIRECTORS_CUT_HUD)
-            val totalUnlocked = preferences.settings.first().unlockedEasterEggs.size
-            val msg = when {
-                newlyUnlocked -> "Secreto desbloqueado ($totalUnlocked/${EasterEggId.entries.size}): ${EasterEggId.DIRECTORS_CUT_HUD.title}"
-                nextEnabled -> "Director's Cut & Espectro PCM activado"
-                else -> "Director's Cut HUD ocultado"
-            }
-            showTransientToast(msg)
-        }
-    }
-
-    fun closeDirectorsCutHud() {
-        viewModelScope.launch {
-            preferences.updateEasterEggDirectorsCutHud(false)
-        }
-    }
-
     fun persistAndRelease() {
+        if (hasReleasedCurrentSession && playerSandbox.playerInstance.value == null && startVideoJob?.isActive != true) {
+            return
+        }
+        hasReleasedCurrentSession = true
+        startVideoJob?.cancel()
+        startVideoJob = null
         stopHoldSpeedBoost()
         tickerJob?.cancel()
+        tickerJob = null
         trackObserverJob?.cancel()
+        trackObserverJob = null
         carouselObserverJob?.cancel()
+        carouselObserverJob = null
         offlineLiveSubtitleSandbox.release()
         repository.clearLiveSession()
         val (pos, dur) = playerSandbox.refreshPositionSnapshot()
@@ -784,7 +726,9 @@ class PlayerViewModel(
 
         if (uri.isNotBlank()) {
             supervisor.isolatedScope.launch {
-                persistCurrentProgress(pos, dur, uri, engine)
+                if (dur > 0L || pos > 0L) {
+                    persistCurrentProgress(pos, dur, uri, engine)
+                }
                 if (deltaToFlush > 0L) {
                     repository.recordWatchTime(
                         videoUri = uri,

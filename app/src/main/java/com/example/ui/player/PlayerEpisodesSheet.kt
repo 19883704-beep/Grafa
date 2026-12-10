@@ -33,7 +33,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -71,18 +75,35 @@ fun EpisodeCarouselSheetContent(
     val listState = rememberLazyListState()
     val chapterListState = rememberLazyListState()
 
-    LaunchedEffect(visibleEpisodes, carouselState.currentVideoUri) {
-        val activeIndex = visibleEpisodes.indexOfFirst { it.uri == carouselState.currentVideoUri }
+    val episodeUris = remember(visibleEpisodes) { visibleEpisodes.map { it.uri } }
+    var lastAutoScrolledEpisodeKey by remember {
+        mutableStateOf<Triple<String, Int?, List<String>>?>(null)
+    }
+    LaunchedEffect(carouselState.currentVideoUri, carouselState.selectedSeason, episodeUris) {
+        val key = Triple(carouselState.currentVideoUri, carouselState.selectedSeason, episodeUris)
+        if (lastAutoScrolledEpisodeKey == key) return@LaunchedEffect
+        val activeIndex = episodeUris.indexOf(carouselState.currentVideoUri)
         if (activeIndex >= 0) {
             listState.scrollToItem(activeIndex)
+        } else if (episodeUris.isNotEmpty() && lastAutoScrolledEpisodeKey?.second != carouselState.selectedSeason) {
+            listState.scrollToItem(0)
         }
+        lastAutoScrolledEpisodeKey = key
     }
 
-    LaunchedEffect(chapters, currentPositionMs) {
-        val activeChapterIdx = chapters.indexOfLast { currentPositionMs >= it.startTimeMs }
+    val chapterKeys = remember(chapters) { chapters.map { it.startTimeMs to it.title } }
+    var lastAutoScrolledChapterKey by remember {
+        mutableStateOf<Pair<String, List<Pair<Long, String>>>?>(null)
+    }
+    val latestPositionMs by rememberUpdatedState(currentPositionMs)
+    LaunchedEffect(carouselState.currentVideoUri, chapterKeys) {
+        val key = carouselState.currentVideoUri to chapterKeys
+        if (lastAutoScrolledChapterKey == key) return@LaunchedEffect
+        val activeChapterIdx = chapters.indexOfLast { latestPositionMs >= it.startTimeMs }
         if (activeChapterIdx >= 0) {
             chapterListState.scrollToItem(activeChapterIdx)
         }
+        lastAutoScrolledChapterKey = key
     }
 
     Column(
@@ -176,8 +197,8 @@ fun EpisodeCarouselSheetContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp)
-                    .horizontalScroll(rememberScrollState()),
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 SeasonChip(

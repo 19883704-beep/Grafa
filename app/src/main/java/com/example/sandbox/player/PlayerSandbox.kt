@@ -93,7 +93,6 @@ data class PlayerEngineState(
     val dialogueBoostEnabled: Boolean = false,
     val nightModeDrcEnabled: Boolean = false,
     val offlineAudioTapEnabled: Boolean = false,
-    val spectrumTapEnabled: Boolean = false,
     val audioTracks: List<AudioTrackInfo> = emptyList(),
     val subtitleTracks: List<SubtitleTrackInfo> = emptyList(),
     val chapters: List<VideoChapter> = emptyList(),
@@ -280,7 +279,6 @@ class PlayerSandbox(
             settingEnabled = enableAudioOffload,
             mixMode = current.audioMixMode,
             tapEnabled = current.offlineAudioTapEnabled,
-            spectrumEnabled = current.spectrumTapEnabled,
         )
         if (
             existing != null &&
@@ -596,23 +594,12 @@ class PlayerSandbox(
         applyDynamicAudioOffloadPolicy()
     }
 
-    fun setSpectrumTapEnabled(enabled: Boolean) {
-        liveAudioTapProcessor.spectrumEnabled = enabled
-        _state.update { it.copy(spectrumTapEnabled = enabled) }
-        applyDynamicAudioOffloadPolicy()
-    }
-
-    fun copySpectrumBands(dest: FloatArray) {
-        liveAudioTapProcessor.copySpectrumBands(dest)
-    }
-
     private fun applyDynamicAudioOffloadPolicy() {
         val current = _state.value
         val effectiveOffload = shouldEnableAudioOffload(
             settingEnabled = requestedAudioOffloadSetting,
             mixMode = current.audioMixMode,
             tapEnabled = current.offlineAudioTapEnabled,
-            spectrumEnabled = current.spectrumTapEnabled,
         )
         if (effectiveOffload != current.audioOffloadEnabled) {
             trackSelector?.let { sel ->
@@ -639,8 +626,7 @@ class PlayerSandbox(
         settingEnabled: Boolean,
         mixMode: AudioChannelMixMode,
         tapEnabled: Boolean,
-        spectrumEnabled: Boolean,
-    ): Boolean = settingEnabled && mixMode == AudioChannelMixMode.ORIGINAL && !tapEnabled && !spectrumEnabled
+    ): Boolean = settingEnabled && mixMode == AudioChannelMixMode.ORIGINAL && !tapEnabled
 
     private fun attachLoudnessEnhancer(sessionId: Int) {
         if (sessionId == C.AUDIO_SESSION_ID_UNSET || sessionId == 0) return

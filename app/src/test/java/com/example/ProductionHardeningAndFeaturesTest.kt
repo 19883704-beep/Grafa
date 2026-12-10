@@ -315,7 +315,6 @@ class ProductionHardeningAndFeaturesTest {
             dbToClose = db
 
             val prefs = PreferencesDataStore(context)
-            prefs.updateEnableDemoVideo(false)
             prefs.updateAutoScanOnLaunch(false)
 
             val supervisor = SandboxSupervisor()
@@ -411,7 +410,6 @@ class ProductionHardeningAndFeaturesTest {
         } finally {
             runCatching {
                 val prefs = PreferencesDataStore(ApplicationProvider.getApplicationContext())
-                prefs.updateEnableDemoVideo(true)
                 prefs.updateAutoScanOnLaunch(true)
             }
             Dispatchers.resetMain()

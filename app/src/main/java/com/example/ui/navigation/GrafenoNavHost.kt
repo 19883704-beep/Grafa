@@ -100,8 +100,12 @@ fun GrafenoNavHost(
                 onNavigateBack = {
                     onPlayerActiveChanged(false)
                     onPlayerSecurityChanged(false)
-                    if (!navController.popBackStack()) {
-                        navController.navigate(LibraryRoute)
+                    if (navController.currentBackStackEntry == backStackEntry) {
+                        if (!navController.popBackStack()) {
+                            navController.navigate(LibraryRoute) {
+                                launchSingleTop = true
+                            }
+                        }
                     }
                 },
                 onPrivateVideoSecurityChanged = onPlayerSecurityChanged,

@@ -9,9 +9,11 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,7 +37,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.PlayCircle
@@ -59,12 +61,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.R
+import com.example.core.model.AppBackdropMode
 import com.example.core.model.LiveWatchSession
 import com.example.core.model.MediaCategory
 import com.example.core.model.MotionProfile
@@ -75,10 +76,14 @@ import com.example.core.util.FormatUtils
 import com.example.ui.components.AnimatedOdometerText
 import com.example.ui.components.FrostedGlassSurface
 import com.example.ui.components.GrafenoEnhancedIcon
+import com.example.ui.components.grafenoLiquidTouchPulse
+import com.example.ui.components.grafenoSpecularSheen
 import com.example.ui.theme.ElectricViolet
 import com.example.ui.theme.ElectricVioletLight
-import com.example.ui.theme.LocalGrafenoVisualConfig
+import com.example.ui.theme.GrafenoHapticEvent
 import com.example.ui.theme.GrafenoTransitions
+import com.example.ui.theme.LocalGrafenoHapticEngine
+import com.example.ui.theme.LocalGrafenoVisualConfig
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -91,9 +96,7 @@ fun StatsDashboardScreen(
     onOpenPlayer: (String) -> Unit,
     bottomPadding: Dp,
     modifier: Modifier = Modifier,
-    isPassportUnlocked: Boolean = false,
-    onAutoIaBadgeTap: () -> Unit = {},
-    onOpenPassport: () -> Unit = {},
+    onStatsIconTap: () -> Unit = {},
 ) {
     val visualConfig = LocalGrafenoVisualConfig.current
     val moviesColor = visualConfig.accentColor
@@ -122,89 +125,22 @@ fun StatsDashboardScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.section_stats),
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = visualConfig.inkPrimary,
-                            )
-                            Text(
-                                text = "Lectura real en pantalla • Películas, Series y Anime",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = visualConfig.inkSecondary,
-                            )
-                        }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            if (isPassportUnlocked) {
-                                Surface(
-                                    color = visualConfig.accentColor.copy(alpha = 0.16f),
-                                    border = BorderStroke(1.dp, visualConfig.accentColor.copy(alpha = 0.48f)),
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier
-                                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .clickable(onClick = onOpenPassport)
-                                        .testTag("stats_open_passport_button"),
-                                ) {
-                                    Box(
-                                        contentAlignment = Alignment.Center,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                    ) {
-                                        Text(
-                                            text = "Pasaporte",
-                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                            color = visualConfig.accentColor,
-                                        )
-                                    }
-                                }
-                            }
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .clickable(onClick = onAutoIaBadgeTap)
-                                    .testTag("stats_auto_ia_badge"),
-                            ) {
-                                Surface(
-                                    color = visualConfig.subtleSurfaceFill,
-                                    border = BorderStroke(1.dp, visualConfig.subtleBorderColor),
-                                    shape = RoundedCornerShape(14.dp),
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                    ) {
-                                        GrafenoEnhancedIcon(
-                                            imageVector = Icons.Rounded.AutoAwesome,
-                                            contentDescription = "Clasificación automática",
-                                            tint = visualConfig.accentColor,
-                                            modifier = Modifier.size(14.dp),
-                                        )
-                                        Text(
-                                            text = "Auto IA",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = visualConfig.accentColor,
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
+                val hapticEngine = LocalGrafenoHapticEngine.current
+                val statsIconInteraction = remember { MutableInteractionSource() }
+                val glassAlpha = when {
+                    visualConfig.isLight -> maxOf(0.88f, visualConfig.glassCardOpacity)
+                    visualConfig.backdropMode == AppBackdropMode.AMOLED_PURE -> 0.90f
+                    else -> maxOf(0.76f, visualConfig.glassCardOpacity)
+                }
 
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Row(
                         modifier = Modifier
-                            .fillMaxWidth()
+                            .weight(1f)
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -234,6 +170,44 @@ fun StatsDashboardScreen(
                                     )
                                 }
                             }
+                        }
+                    }
+
+                    FrostedGlassSurface(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .grafenoLiquidTouchPulse(
+                                interactionSource = statsIconInteraction,
+                                cornerRadius = 24.dp,
+                            )
+                            .grafenoSpecularSheen(
+                                accentColor = visualConfig.accentColor,
+                                cornerRadius = 24.dp,
+                            ),
+                        shape = CircleShape,
+                        containerAlpha = glassAlpha,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape)
+                                .clickable(
+                                    interactionSource = statsIconInteraction,
+                                    indication = LocalIndication.current,
+                                    onClick = {
+                                        hapticEngine?.perform(GrafenoHapticEvent.CARD_SELECT, visualConfig)
+                                        onStatsIconTap()
+                                    },
+                                )
+                                .testTag("stats_passport_trigger_button"),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            GrafenoEnhancedIcon(
+                                imageVector = Icons.Rounded.BarChart,
+                                contentDescription = "Estadísticas",
+                                tint = visualConfig.accentColor,
+                                modifier = Modifier.size(22.dp),
+                            )
                         }
                     }
                 }

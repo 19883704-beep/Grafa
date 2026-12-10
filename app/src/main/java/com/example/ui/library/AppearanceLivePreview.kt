@@ -59,6 +59,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.core.model.AppBackdropMode
@@ -723,7 +724,7 @@ private fun CanvasBottomBarSilhouette(
                         }
                         Box(
                             modifier = Modifier
-                                .offset(x = slotWidth * animatedTabPos)
+                                .offset { IntOffset((slotWidth * animatedTabPos).roundToPx(), 0) }
                                 .width(slotWidth)
                                 .height(14.dp)
                                 .graphicsLayer {

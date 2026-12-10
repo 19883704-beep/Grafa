@@ -84,6 +84,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -310,7 +311,6 @@ fun LibraryScreen(
                                         arrayOf("video/*", "application/x-matroska"),
                                     )
                                 },
-                                onEnableDemoVideo = { viewModel.updateEnableDemoVideo(true) },
                                 onAddHttpsStream = { showHttpsStreamDialog = true },
                                 onSearchSubmit = viewModel::submitHomeSearch,
                                 onLongPressAllCategory = { viewModel.triggerCineOracle(fromShake = false) },
@@ -337,9 +337,7 @@ fun LibraryScreen(
                                 onUpdateDailyGoalMinutes = viewModel::updateDailyGoalMinutes,
                                 onOpenPlayer = onOpenPlayer,
                                 bottomPadding = bottomSafePadding,
-                                isPassportUnlocked = EasterEggId.CINEPHILE_PASSPORT in state.settings.unlockedEasterEggs,
-                                onAutoIaBadgeTap = viewModel::onStatsAutoIaBadgeTap,
-                                onOpenPassport = viewModel::openCinephilePassportFromVault,
+                                onStatsIconTap = viewModel::onStatsIconTap,
                             )
                         }
 
@@ -414,11 +412,10 @@ fun LibraryScreen(
                     viewModel.openMetadataEditor(target)
                     viewModel.lookupMetadataForEditor(allowAi = true)
                 },
-                onDisableDemo = {
-                    viewModel.updateEnableDemoVideo(false)
-                    viewModel.closeTitleDetail()
-                },
                 onEnsureEpisodeClips = viewModel::ensureEpisodeClips,
+                onTogglePrivateVault = { target, toPrivate ->
+                    viewModel.setVideoPrivateVault(target.uri, toPrivate)
+                },
             )
         }
     }
@@ -506,7 +503,7 @@ fun LibraryScreen(
 
     if (state.showCinephilePassport) {
         CinephilePassportSheet(
-            stats = state.watchStatistics,
+            stats = state.globalWatchStatistics,
             catalogTitles = state.catalogTitles,
             onDismiss = viewModel::dismissCinephilePassport,
         )
@@ -655,7 +652,7 @@ private fun FloatingLiquidBottomBar(
             // Sliding liquid glass capsule indicator
             Surface(
                 modifier = Modifier
-                    .offset(x = indicatorOffset)
+                    .offset { IntOffset(indicatorOffset.roundToPx(), 0) }
                     .width(slotWidth)
                     .height(54.dp)
                     .graphicsLayer {

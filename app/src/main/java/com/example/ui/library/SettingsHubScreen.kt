@@ -72,7 +72,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.core.model.EasterEggId
 import com.example.core.model.RefreshRatePolicy
 import com.example.core.sandbox.SandboxStatus
 import com.example.core.util.FormatUtils
@@ -185,12 +184,6 @@ fun SettingsWorkspace(
                                     state = state,
                                     viewModel = viewModel,
                                     onPlayVideo = onOpenPlayer,
-                                    onBack = viewModel::backFromSettingsSubpage,
-                                )
-
-                                SettingsSubpage.SECRET_VAULT -> SecretVaultSubpage(
-                                    state = state,
-                                    viewModel = viewModel,
                                     onBack = viewModel::backFromSettingsSubpage,
                                 )
                             }
@@ -321,6 +314,20 @@ private fun SettingsHubHome(
                 onClick = { onNavigate(SettingsSubpage.LIBRARY_METADATA) },
             )
             HubDivider()
+            val vaultSubtitle = if (state.privateVaultVideos.isEmpty()) {
+                stringResource(R.string.vault_subtitle)
+            } else {
+                "${state.privateVaultVideos.size} • " + stringResource(R.string.vault_subtitle)
+            }
+            HubCategoryRow(
+                icon = Icons.Rounded.Lock,
+                iconTint = visualConfig.secondaryAccentColor,
+                title = stringResource(R.string.vault_title),
+                subtitle = vaultSubtitle,
+                testTag = "settings_cat_private_vault",
+                onClick = { onNavigate(SettingsSubpage.PRIVATE_VAULT) },
+            )
+            HubDivider()
             val allHealthy = state.sandboxDiagnostics.values.all { it.status == SandboxStatus.HEALTHY }
             val cacheSize = FormatUtils.formatFileSize(state.thumbnailCacheBytes)
             HubCategoryRow(
@@ -335,17 +342,6 @@ private fun SettingsHubHome(
                 testTag = "settings_cat_system",
                 onClick = { onNavigate(SettingsSubpage.SYSTEM_CACHE) },
             )
-            if (state.settings.unlockedEasterEggs.isNotEmpty()) {
-                HubDivider()
-                HubCategoryRow(
-                    icon = Icons.Rounded.AutoAwesome,
-                    iconTint = visualConfig.amberAccent,
-                    title = "Bóveda Secreta",
-                    subtitle = "${state.settings.unlockedEasterEggs.size}/${EasterEggId.entries.size} secretos descubiertos",
-                    testTag = "settings_cat_secret_vault",
-                    onClick = { onNavigate(SettingsSubpage.SECRET_VAULT) },
-                )
-            }
         }
     }
 }
@@ -474,8 +470,6 @@ private fun HubDivider() {
 @Composable
 internal fun SettingsSectionCard(
     title: String,
-    onTitleClick: (() -> Unit)? = null,
-    titleTestTag: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val visualConfig = LocalGrafenoVisualConfig.current
@@ -490,30 +484,11 @@ internal fun SettingsSectionCard(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (onTitleClick != null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .sizeIn(minHeight = 48.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable(onClick = onTitleClick)
-                        .padding(vertical = 8.dp)
-                        .then(if (titleTestTag != null) Modifier.testTag(titleTestTag) else Modifier),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = visualConfig.inkPrimary,
-                    )
-                }
-            } else {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = visualConfig.inkPrimary,
-                )
-            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = visualConfig.inkPrimary,
+            )
             content()
         }
     }

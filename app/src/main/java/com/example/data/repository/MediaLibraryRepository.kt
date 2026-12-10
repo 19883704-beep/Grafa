@@ -555,47 +555,9 @@ class MediaLibraryRepository(
         }
     }
 
-    suspend fun syncBundledDemoState(
-        enabled: Boolean,
-        settings: UserPlayerSettings = UserPlayerSettings(),
-    ) {
-        if (!enabled) {
-            purgeBundledDemoIfPresent()
-            return
-        }
-        val effective = SettingsPolicyResolver.resolve(settings).effective
-        val demoEntry = folderScanner.createBundledDemoVideoEntity()
-        val existing = supervisor.runIsolated(SandboxId.DATABASE) {
-            dao.getVideoByUri(demoEntry.uri)
-        }.getOrNull()
-        val entryToEnrich = if (existing == null) {
-            supervisor.runIsolated(SandboxId.DATABASE) {
-                dao.deleteBundledDemoVideos()
-                dao.upsertVideos(listOf(demoEntry))
-            }
-            demoEntry
-        } else {
-            if (existing.sidecarSubtitleUri != demoEntry.sidecarSubtitleUri ||
-                existing.sidecarSubtitleMime != demoEntry.sidecarSubtitleMime
-            ) {
-                supervisor.runIsolated(SandboxId.DATABASE) {
-                    dao.updateSidecarSubtitle(
-                        videoUri = existing.uri,
-                        subUri = demoEntry.sidecarSubtitleUri,
-                        subMime = demoEntry.sidecarSubtitleMime,
-                    )
-                }
-            }
-            existing
-        }
-        if (entryToEnrich.thumbnailPath == null) {
-            enrichVideosAsync(listOf(entryToEnrich), effective)
-        }
-    }
-
     suspend fun syncAllSources(settings: UserPlayerSettings = UserPlayerSettings()) {
         val effective = SettingsPolicyResolver.resolve(settings).effective
-        syncBundledDemoState(effective.enableDemoVideo, effective)
+        purgeBundledDemoIfPresent()
 
         val existingFolders = supervisor.runIsolated(SandboxId.DATABASE) {
             dao.getLinkedFoldersSnapshot()
@@ -917,8 +879,7 @@ class MediaLibraryRepository(
         val pending = snapshot.filter { entity ->
             val editedProtected = settings.protectEditedMetadata &&
                 (entity.isMetadataLocked || entity.metadataSource == MetadataSource.MANUAL.name)
-            entity.folderUri != FolderScannerSandbox.DEMO_FOLDER_URI &&
-                !editedProtected &&
+            !editedProtected &&
                 (entity.metadataSource.isNullOrBlank() || entity.metadataSource == MetadataSource.LOCAL.name)
         }
         if (pending.isEmpty()) return 0 to 0

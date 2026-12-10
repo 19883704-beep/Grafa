@@ -63,40 +63,7 @@ class FolderScannerSandbox(
         }
     }
 
-    fun createBundledDemoVideoEntity(): VideoEntryEntity {
-        val pkg = context.packageName
-        val videoUri = "android.resource://$pkg/raw/grafeno_demo_30s"
-        val subtitleUri = "android.resource://$pkg/raw/grafeno_demo_30s_sub"
-        return VideoEntryEntity(
-            uri = videoUri,
-            folderUri = DEMO_FOLDER_URI,
-            folderName = "Demo Grafeno",
-            title = "Grafeno Demo 2K",
-            fileName = "Grafeno_Demo_2K_60fps_30s.mp4",
-            containerFormat = "MP4",
-            durationMs = 30_000L,
-            sizeBytes = 2_398_013L,
-            width = 2560,
-            height = 1440,
-            thumbnailPath = null,
-            accentColorArgb = 0xFF35C5F4L,
-            sidecarSubtitleUri = subtitleUri,
-            sidecarSubtitleMime = MimeTypes.APPLICATION_SUBRIP,
-            dateAddedMs = 1_733_700_000_000L,
-            isPinnedDirectPick = false,
-            detectedCategory = MediaCategory.MOVIES.name,
-            synopsis = "Video de prueba nativo 2K (2560×1440 a 60 fps) de 30 segundos con audio estéreo y subtítulos integrados para probar HDR, zoom inteligente, mezclador de audio y traducción offline.",
-            studioOrAuthor = "Grafeno Reference",
-            releaseYear = 2026,
-            genres = "Demo • 2K 60fps • Estéreo",
-            metadataSource = MetadataSource.LOCAL.name,
-            identificationConfidence = 1.0f,
-            isMetadataLocked = false,
-        )
-    }
-
     companion object {
-        const val DEMO_FOLDER_URI = "demo://bundled"
 
         fun requiredMediaStorePermission(): String =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

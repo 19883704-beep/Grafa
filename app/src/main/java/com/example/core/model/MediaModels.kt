@@ -1431,7 +1431,6 @@ data class UserPlayerSettings(
     val dailyGoalMinutes: Int = 60,
 
     // 5. Biblioteca e IA de Metadatos
-    val enableDemoVideo: Boolean = true,
     val defaultCatalogSort: SortOption = SortOption.RECENT,
     val scanMediaStoreVideos: Boolean = true,
     val minVideoDurationSeconds: Int = 0,
@@ -1459,10 +1458,7 @@ data class UserPlayerSettings(
     val errorLoggingAuthorized: Boolean = true,
     val autoSelfHealEnabled: Boolean = true,
 
-    // 7. Bóveda Secreta & Easter Eggs
+    // 7. Modos ocultos y Pasaporte
     val unlockedEasterEggs: Map<EasterEggId, Long> = emptyMap(),
-    val easterEggProjector35mm: Boolean = false,
-    val easterEggDirectorsCutHud: Boolean = false,
     val easterEggHomeFilter: EasterEggHomeFilter = EasterEggHomeFilter.NONE,
-    val easterEggPrismOverdrive: Boolean = false,
 )

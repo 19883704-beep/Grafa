@@ -39,7 +39,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.LiveTv
 import androidx.compose.material.icons.rounded.Lock
@@ -86,7 +85,6 @@ import com.example.core.model.MediaCategory
 import com.example.core.model.MotionProfile
 import com.example.core.model.VideoItem
 import com.example.core.util.FormatUtils
-import com.example.sandbox.storage.FolderScannerSandbox
 import com.example.ui.components.FloatingCircularBackButton
 import com.example.ui.components.FrostedGlassSurface
 import com.example.ui.components.GrafenoEnhancedIcon
@@ -108,7 +106,6 @@ fun TitleDetailOverlay(
     onPlayVideo: (String) -> Unit,
     onEditVideo: (VideoItem) -> Unit,
     onAutoIdentifyVideo: (VideoItem) -> Unit,
-    onDisableDemo: (() -> Unit)? = null,
     onEnsureEpisodeClips: (List<VideoItem>) -> Unit = {},
     onTogglePrivateVault: ((VideoItem, Boolean) -> Unit)? = null,
 ) {
@@ -491,8 +488,7 @@ fun TitleDetailOverlay(
                         }
                     }
 
-                    val isDemoItem = title.episodes.any { it.folderUri == FolderScannerSandbox.DEMO_FOLDER_URI }
-                    if (!isDemoItem && onTogglePrivateVault != null) {
+                    if (onTogglePrivateVault != null) {
                         val toPrivate = !primaryTarget.isPrivateVault
                         OutlinedButton(
                             onClick = {
@@ -518,32 +514,6 @@ fun TitleDetailOverlay(
                                     if (toPrivate) R.string.vault_move_in else R.string.vault_move_out,
                                 ),
                                 color = visualConfig.inkPrimary,
-                            )
-                        }
-                    }
-                    if (isDemoItem && onDisableDemo != null) {
-                        OutlinedButton(
-                            onClick = {
-                                hapticEngine?.perform(GrafenoHapticEvent.CARD_SELECT, visualConfig)
-                                onDisableDemo()
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .testTag("detail_disable_demo_button"),
-                            shape = RoundedCornerShape(visualConfig.buttonCornerRadiusDp.dp),
-                            border = BorderStroke(1.dp, visualConfig.subtleBorderColor),
-                        ) {
-                            GrafenoEnhancedIcon(
-                                imageVector = Icons.Rounded.DeleteOutline,
-                                contentDescription = null,
-                                tint = visualConfig.inkSecondary,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Desactivar video demo de la biblioteca",
-                                color = visualConfig.inkSecondary,
                             )
                         }
                     }

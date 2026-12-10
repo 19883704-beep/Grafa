@@ -100,7 +100,6 @@ enum class SettingsSubpage(val title: String) {
     LIBRARY_METADATA("Biblioteca e IA"),
     SYSTEM_CACHE("Sistema y caché"),
     PRIVATE_VAULT("Bóveda Privada"),
-    SECRET_VAULT("Bóveda Secreta"),
 }
 
 data class LibraryUiState(
@@ -117,6 +116,7 @@ data class LibraryUiState(
     val selectedCatalogTitle: CatalogTitle? = null,
     val linkedFolders: List<LinkedFolder> = emptyList(),
     val watchStatistics: WatchStatistics = WatchStatistics(),
+    val globalWatchStatistics: WatchStatistics = WatchStatistics(),
     val settings: UserPlayerSettings = UserPlayerSettings(),
     val resolvedSettings: ResolvedPlayerSettings = ResolvedPlayerSettings(),
     val liveTelemetry: DeviceLiveTelemetry? = null,
@@ -194,10 +194,8 @@ class LibraryViewModel(
 ) : ViewModel() {
 
     private val controlState = MutableStateFlow(LibraryControlState())
-    private var statsBadgeTapCount = 0
-    private var lastStatsBadgeTapMs = 0L
-    private var systemModulesTapCount = 0
-    private var lastSystemModulesTapMs = 0L
+    private var statsIconTapCount = 0
+    private var lastStatsIconTapMs = 0L
     private var lastShakeTriggeredMs = 0L
     private val statsPeriodFlow = controlState
         .map { it.statsPeriod }
@@ -215,12 +213,20 @@ class LibraryViewModel(
         .map { it.effective.dailyGoalMinutes }
         .distinctUntilChanged()
 
+    private data class LibraryDataBundle(
+        val videos: List<VideoItem>,
+        val folders: List<LinkedFolder>,
+        val periodStats: WatchStatistics,
+        val globalStats: WatchStatistics,
+    )
+
     private val dataSourcesFlow = combine(
         repository.videos,
         repository.linkedFolders,
         repository.observeWatchStatistics(statsPeriodFlow, dailyGoalMinutesFlow),
-    ) { videos, folders, stats ->
-        Triple(videos, folders, stats)
+        repository.observeWatchStatistics(flowOf(StatsPeriod.ALL_TIME), dailyGoalMinutesFlow),
+    ) { videos, folders, periodStats, globalStats ->
+        LibraryDataBundle(videos, folders, periodStats, globalStats)
     }
 
     private val diagnosticsBundleFlow = combine(
@@ -237,7 +243,11 @@ class LibraryViewModel(
         effectiveTelemetryFlow,
         diagnosticsBundleFlow,
         controlState,
-    ) { (videos, folders, stats), resolved, telemetry, (diagnostics, errorEntries, geminiKeyInvalidated), controls ->
+    ) { data, resolved, telemetry, (diagnostics, errorEntries, geminiKeyInvalidated), controls ->
+        val videos = data.videos
+        val folders = data.folders
+        val stats = data.periodStats
+        val globalStats = data.globalStats
         val effective = resolved.effective
         val publicVideos = videos.filter { !it.isPrivateVault }
         val vaultVideos = videos
@@ -249,8 +259,7 @@ class LibraryViewModel(
             publicVideos.filter {
                 it.durationMs == 0L ||
                     it.durationMs >= minDurationMs ||
-                    it.isPinnedDirectPick ||
-                    it.folderUri == FolderScannerSandbox.DEMO_FOLDER_URI
+                    it.isPinnedDirectPick
             }
         } else {
             publicVideos
@@ -287,6 +296,7 @@ class LibraryViewModel(
             selectedCatalogTitle = activeCatalogTitle,
             linkedFolders = folders,
             watchStatistics = stats,
+            globalWatchStatistics = globalStats,
             settings = effective,
             resolvedSettings = resolved,
             liveTelemetry = telemetry,
@@ -328,7 +338,7 @@ class LibraryViewModel(
     init {
         viewModelScope.launch {
             val initialSettings = preferences.settings.first()
-            repository.syncBundledDemoState(initialSettings.enableDemoVideo, initialSettings)
+            repository.purgeBundledDemoIfPresent()
             if (initialSettings.autoScanOnLaunch) {
                 rescanAll()
             } else {
@@ -431,47 +441,6 @@ class LibraryViewModel(
                 }
             }
 
-            TerminalCommandResult.TogglePrismOverdrive -> {
-                controlState.update { it.copy(homeSearchQuery = "", isHomeSearchActive = false) }
-                viewModelScope.launch {
-                    val current = preferences.settings.first()
-                    val nextPrism = !current.easterEggPrismOverdrive
-                    preferences.updateEasterEggPrismOverdrive(nextPrism)
-                    val newlyUnlocked = preferences.unlockEasterEgg(EasterEggId.TERMINAL_NOIR_MATRIX)
-                    val totalUnlocked = preferences.settings.first().unlockedEasterEggs.size
-                    val msg = if (newlyUnlocked) {
-                        "Secreto desbloqueado ($totalUnlocked/${EasterEggId.entries.size}): Prism Overdrive 2K+"
-                    } else if (nextPrism) {
-                        "Prism Overdrive 2K+ activado"
-                    } else {
-                        "Prism Overdrive 2K+ desactivado"
-                    }
-                    postStatusBanner(msg)
-                }
-            }
-
-            TerminalCommandResult.OpenVault -> {
-                controlState.update {
-                    it.copy(
-                        homeSearchQuery = "",
-                        isHomeSearchActive = false,
-                        tab = LibraryTab.SETTINGS,
-                        settingsSubpage = SettingsSubpage.SECRET_VAULT,
-                    )
-                }
-                viewModelScope.launch {
-                    val newlyUnlocked = preferences.unlockEasterEgg(EasterEggId.TERMINAL_NOIR_MATRIX)
-                    val totalUnlocked = preferences.settings.first().unlockedEasterEggs.size
-                    postStatusBanner(
-                        if (newlyUnlocked) {
-                            "Secreto desbloqueado ($totalUnlocked/${EasterEggId.entries.size}): Bóveda Secreta"
-                        } else {
-                            "Acceso directo: Bóveda Secreta"
-                        },
-                    )
-                }
-            }
-
             is TerminalCommandResult.UnknownCommand,
             TerminalCommandResult.NotACommand,
             -> {
@@ -484,7 +453,7 @@ class LibraryViewModel(
         val currentQuery = controlState.value.homeSearchQuery
         if (EasterEggTerminalParser.parse(currentQuery) is TerminalCommandResult.UnknownCommand) {
             controlState.update { it.copy(homeSearchQuery = "", isHomeSearchActive = false) }
-            postStatusBanner("Orden desconocida: usa //noir, //matrix, //prism, //vault o //clear")
+            postStatusBanner("Orden desconocida: usa //noir, //matrix o //clear")
         }
     }
 
@@ -535,7 +504,7 @@ class LibraryViewModel(
         controlState.update { it.copy(statusBanner = message, statusBannerId = it.statusBannerId + 1L) }
     }
 
-    // --- Easter Eggs & Bóveda Secreta ---
+    // --- Modos ocultos y Pasaporte ---
     fun triggerCineOracle(fromShake: Boolean = false) {
         val now = System.currentTimeMillis()
         if (fromShake) {
@@ -581,83 +550,28 @@ class LibraryViewModel(
         controlState.update { it.copy(isCineOracleOpen = false) }
     }
 
-    fun onStatsAutoIaBadgeTap() {
+    fun onStatsIconTap() {
         val now = System.currentTimeMillis()
-        if (now - lastStatsBadgeTapMs > 2_000L) {
-            statsBadgeTapCount = 0
+        if (now - lastStatsIconTapMs > 2_000L) {
+            statsIconTapCount = 0
         }
-        lastStatsBadgeTapMs = now
-        statsBadgeTapCount += 1
-        if (statsBadgeTapCount >= 5) {
-            statsBadgeTapCount = 0
+        lastStatsIconTapMs = now
+        statsIconTapCount += 1
+        if (statsIconTapCount >= 5) {
+            statsIconTapCount = 0
             openCinephilePassportInternal()
         }
-    }
-
-    fun openCinephilePassportFromVault() {
-        openCinephilePassportInternal()
     }
 
     private fun openCinephilePassportInternal() {
         controlState.update { it.copy(showCinephilePassport = true) }
         viewModelScope.launch {
-            val newlyUnlocked = preferences.unlockEasterEgg(EasterEggId.CINEPHILE_PASSPORT)
-            if (newlyUnlocked) {
-                val totalUnlocked = preferences.settings.first().unlockedEasterEggs.size
-                postStatusBanner("Secreto desbloqueado ($totalUnlocked/${EasterEggId.entries.size}): Pasaporte de Cineasta")
-            }
+            preferences.unlockEasterEgg(EasterEggId.CINEPHILE_PASSPORT)
         }
     }
 
     fun dismissCinephilePassport() {
         controlState.update { it.copy(showCinephilePassport = false) }
-    }
-
-    fun onSystemModulesHeaderTap() {
-        val now = System.currentTimeMillis()
-        if (now - lastSystemModulesTapMs > 2_200L) {
-            systemModulesTapCount = 0
-        }
-        lastSystemModulesTapMs = now
-        systemModulesTapCount += 1
-        val remaining = 7 - systemModulesTapCount
-        when {
-            remaining in 1..3 -> {
-                postStatusBanner("Faltan $remaining toques para la Bóveda Secreta")
-            }
-            remaining <= 0 -> {
-                systemModulesTapCount = 0
-                controlState.update { it.copy(settingsSubpage = SettingsSubpage.SECRET_VAULT) }
-                viewModelScope.launch {
-                    val newlyUnlocked = preferences.unlockEasterEgg(EasterEggId.PRISM_OVERDRIVE_VAULT)
-                    preferences.updateEasterEggPrismOverdrive(true)
-                    val totalUnlocked = preferences.settings.first().unlockedEasterEggs.size
-                    postStatusBanner(
-                        if (newlyUnlocked) {
-                            "Bóveda Secreta desbloqueada ($totalUnlocked/${EasterEggId.entries.size}) • Prism Overdrive 2K+"
-                        } else {
-                            "Bóveda Secreta abierta • Prism Overdrive 2K+ activo"
-                        },
-                    )
-                }
-            }
-        }
-    }
-
-    fun toggleProjector35mmFromVault(enabled: Boolean) {
-        viewModelScope.launch { preferences.updateEasterEggProjector35mm(enabled) }
-    }
-
-    fun toggleDirectorsCutHudFromVault(enabled: Boolean) {
-        viewModelScope.launch { preferences.updateEasterEggDirectorsCutHud(enabled) }
-    }
-
-    fun setHomeFilterFromVault(filter: EasterEggHomeFilter) {
-        viewModelScope.launch { preferences.updateEasterEggHomeFilter(filter) }
-    }
-
-    fun togglePrismOverdriveFromVault(enabled: Boolean) {
-        viewModelScope.launch { preferences.updateEasterEggPrismOverdrive(enabled) }
     }
 
     fun rescanAll() {
@@ -1296,18 +1210,6 @@ class LibraryViewModel(
     }
 
     // --- Library & Scanning ---
-    fun updateEnableDemoVideo(enabled: Boolean) {
-        viewModelScope.launch {
-            preferences.updateEnableDemoVideo(enabled)
-            val currentSettings = preferences.settings.first()
-            repository.syncBundledDemoState(enabled, currentSettings)
-            postStatusBanner(
-                if (enabled) "Video demo (30s • 2K) activado"
-                else "Video demo desactivado",
-            )
-        }
-    }
-
     fun updateDefaultCatalogSort(sort: SortOption) {
         viewModelScope.launch { preferences.updateDefaultCatalogSort(sort) }
     }

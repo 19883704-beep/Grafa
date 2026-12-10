@@ -293,11 +293,9 @@ class OfflineLiveSubtitleSandbox(
     }
 
     fun release() {
+        activePlaybackRunning = false
         cueTranslateJob?.cancel()
         restartJob?.cancel()
-        stopAsrPipeline()
-        translators.values.forEach { runCatching { it.close() } }
-        translators.clear()
         _state.update {
             it.copy(
                 isEnabled = false,
@@ -309,6 +307,9 @@ class OfflineLiveSubtitleSandbox(
                 pipelineMode = OfflineSubtitlePipelineMode.IDLE,
             )
         }
+        stopAsrPipeline()
+        translators.values.forEach { runCatching { it.close() } }
+        translators.clear()
     }
 
     private fun ensureRequiredModelsReady(
@@ -440,7 +441,9 @@ class OfflineLiveSubtitleSandbox(
                         override fun onEndOfSpeech() = Unit
 
                         override fun onError(error: Int) {
-                            Log.d("OfflineSubtitleSandbox", "OnDevice ASR cycle code=$error")
+                            if (com.example.BuildConfig.DEBUG) {
+                                Log.d("OfflineSubtitleSandbox", "OnDevice ASR cycle code=$error")
+                            }
                             scheduleAsrCycleRestart(delayMs = if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 450L else 180L)
                         }
 
