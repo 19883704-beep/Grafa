@@ -300,18 +300,13 @@ class SafFileManagerSandbox(
         var updatedFolderName = entry.folderName
         var duplicatesCleaned = 0
 
-        val isBundledDemo = entry.folderUri.startsWith("demo://")
-        val targetSegments = if (!isBundledDemo) {
-            resolveSubfolderSegments(
-                title = draft.title,
-                category = draft.category,
-                releaseYear = draft.releaseYear,
-                seasonNumber = draft.seasonNumber,
-                fallbackFolderName = entry.folderName,
-            )
-        } else {
-            emptyList()
-        }
+        val targetSegments = resolveSubfolderSegments(
+            title = draft.title,
+            category = draft.category,
+            releaseYear = draft.releaseYear,
+            seasonNumber = draft.seasonNumber,
+            fallbackFolderName = entry.folderName,
+        )
 
         if (currentParent != null && currentParent.canWrite() && targetSegments.isNotEmpty()) {
             val expectedLeaf = targetSegments.last()

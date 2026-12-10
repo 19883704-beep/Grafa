@@ -190,15 +190,6 @@ internal fun StorageLibrarySections(
                 Text(stringResource(R.string.https_stream_title), color = visualConfig.inkPrimary)
             }
         }
-
-        SettingSwitchRow(
-            title = "Video demo integrado (30s • 2K)",
-            subtitle = "Activa o desactiva el clip de prueba de 30 segundos (2560×1440 a 60 fps) con subtítulos y audio estéreo",
-            checked = effective.enableDemoVideo,
-            accent = accent,
-            onCheckedChange = viewModel::updateEnableDemoVideo,
-            testTag = "switch_enable_demo_video",
-        )
     }
 
     SettingsSectionCard(title = "Indexación y organización") {
@@ -484,8 +475,6 @@ internal fun SystemDiagnosticsSubpage(
 
     SettingsSectionCard(
         title = "Estado de módulos aislados",
-        onTitleClick = viewModel::onSystemModulesHeaderTap,
-        titleTestTag = "system_modules_header",
     ) {
         SandboxId.entries.forEach { id ->
             val diag = state.sandboxDiagnostics[id]

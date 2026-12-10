@@ -444,20 +444,12 @@ fun FrostedGlassSurface(
         shadowElevation = 0.dp,
         tonalElevation = 0.dp,
     ) {
-        val baseInnerModifier = if (isSelected) {
+        val innerModifier = if (isSelected) {
             surfaceModifier
                 .grafenoDualChromaticBorder(cornerRadius = selectedCornerDp, strokeWidth = 1.6.dp)
                 .grafenoAnamorphicAccentSweep(cornerRadius = selectedCornerDp)
         } else {
             surfaceModifier
-        }
-        val innerModifier = if (visualConfig.easterEggPrismOverdrive) {
-            baseInnerModifier.grafenoPrismOverdriveHalo(
-                cornerRadius = selectedCornerDp,
-                strokeWidth = if (isSelected) 2.0.dp else 1.4.dp,
-            )
-        } else {
-            baseInnerModifier
         }
         Box(
             modifier = innerModifier,

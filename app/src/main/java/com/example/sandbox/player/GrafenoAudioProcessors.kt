@@ -217,16 +217,8 @@ class LiveAudioTapProcessor(
     @Volatile
     var tapEnabled: Boolean = false
 
-    @Volatile
-    var spectrumEnabled: Boolean = false
-
     private var resamplePhase: Double = 0.0
     private var scratchOut = ByteArray(8192)
-    private val spectrumAnalyzer = PcmSpectrumAnalyzer()
-
-    fun copySpectrumBands(dest: FloatArray) {
-        spectrumAnalyzer.copyBands(dest)
-    }
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
         if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT ||
@@ -235,7 +227,6 @@ class LiveAudioTapProcessor(
         ) {
             return AudioProcessor.AudioFormat.NOT_SET
         }
-        spectrumAnalyzer.configure(inputAudioFormat.sampleRate)
         return inputAudioFormat
     }
 
@@ -251,16 +242,6 @@ class LiveAudioTapProcessor(
 
         val copyBytes = frameCount * frameSize
         val out = replaceOutputBuffer(copyBytes).order(ByteOrder.LITTLE_ENDIAN)
-
-        if (spectrumEnabled) {
-            val specView = inputBuffer.slice().order(ByteOrder.LITTLE_ENDIAN)
-            spectrumAnalyzer.ingestInterleaved16BitPcm(
-                inBuf = specView,
-                frameCount = frameCount,
-                channelCount = channels,
-                sampleRate = sampleRate,
-            )
-        }
 
         if (tapEnabled) {
             val tapView = inputBuffer.slice().order(ByteOrder.LITTLE_ENDIAN)
@@ -281,12 +262,10 @@ class LiveAudioTapProcessor(
 
     override fun onFlush() {
         resamplePhase = 0.0
-        spectrumAnalyzer.decayToSilence()
     }
 
     override fun onReset() {
         resamplePhase = 0.0
-        spectrumAnalyzer.reset()
     }
 
     private fun tapResampleTo16kMono(
@@ -321,130 +300,5 @@ class LiveAudioTapProcessor(
 
     companion object {
         const val TARGET_SAMPLE_RATE = 16_000
-    }
-}
-
-/**
- * Lock-free, zero-allocation 12-band Goertzel PCM spectrum analyzer for Media3 16-bit audio frames.
- */
-class PcmSpectrumAnalyzer {
-    private val monoWindow = FloatArray(WINDOW_SIZE)
-    private var windowFill = 0
-    private var configuredRate = 48_000
-    private val goertzelCoeffs = FloatArray(BAND_COUNT)
-    private val smoothedBands = FloatArray(BAND_COUNT)
-    private val snapshotBands = FloatArray(BAND_COUNT)
-    private val snapshotLock = Any()
-
-    init {
-        configure(48_000)
-    }
-
-    fun configure(sampleRateHz: Int) {
-        val safeRate = sampleRateHz.coerceIn(8_000, 192_000)
-        configuredRate = safeRate
-        for (b in 0 until BAND_COUNT) {
-            val targetHz = BAND_FREQUENCIES_HZ[b].coerceAtMost(safeRate * 0.45f)
-            val omega = (2.0 * Math.PI * targetHz) / safeRate
-            goertzelCoeffs[b] = (2.0 * kotlin.math.cos(omega)).toFloat()
-        }
-    }
-
-    fun ingestInterleaved16BitPcm(
-        inBuf: ByteBuffer,
-        frameCount: Int,
-        channelCount: Int,
-        sampleRate: Int,
-    ) {
-        if (sampleRate != configuredRate && sampleRate > 0) {
-            configure(sampleRate)
-        }
-        val chCount = channelCount.coerceAtLeast(1)
-        for (f in 0 until frameCount) {
-            var sum = 0f
-            for (ch in 0 until chCount) {
-                sum += inBuf.getShort().toFloat()
-            }
-            val monoNorm = (sum / (chCount * 32768f)).coerceIn(-1f, 1f)
-            monoWindow[windowFill++] = monoNorm
-            if (windowFill >= WINDOW_SIZE) {
-                evaluateWindowAndPublish()
-                windowFill = 0
-            }
-        }
-    }
-
-    private fun evaluateWindowAndPublish() {
-        for (b in 0 until BAND_COUNT) {
-            val coeff = goertzelCoeffs[b]
-            var s0: Float
-            var s1 = 0f
-            var s2 = 0f
-            for (i in 0 until WINDOW_SIZE) {
-                // Hann-like lightweight window emphasis to cut spectral leakage
-                val w = HANN_LUT[i]
-                s0 = monoWindow[i] * w + coeff * s1 - s2
-                s2 = s1
-                s1 = s0
-            }
-            val powerSq = (s1 * s1 + s2 * s2 - coeff * s1 * s2).coerceAtLeast(0f)
-            val magnitude = kotlin.math.sqrt(powerSq) / (WINDOW_SIZE * 0.32f)
-            // Slight perceptual boost on upper bands so voice/air sparkles read cleanly alongside sub-bass
-            val tiltGain = 1.0f + b * 0.14f
-            val dbNorm = (kotlin.math.ln(1f + magnitude * tiltGain * 14f) / kotlin.math.ln(15f))
-                .coerceIn(0f, 1f)
-            val prev = smoothedBands[b]
-            val next = if (dbNorm >= prev) {
-                prev + (dbNorm - prev) * 0.62f
-            } else {
-                prev * 0.78f + dbNorm * 0.22f
-            }
-            smoothedBands[b] = next.coerceIn(0f, 1f)
-        }
-        synchronized(snapshotLock) {
-            System.arraycopy(smoothedBands, 0, snapshotBands, 0, BAND_COUNT)
-        }
-    }
-
-    fun copyBands(dest: FloatArray) {
-        val count = min(dest.size, BAND_COUNT)
-        synchronized(snapshotLock) {
-            for (i in 0 until count) {
-                dest[i] = snapshotBands[i]
-            }
-        }
-    }
-
-    fun decayToSilence() {
-        synchronized(snapshotLock) {
-            for (i in 0 until BAND_COUNT) {
-                smoothedBands[i] *= 0.4f
-                snapshotBands[i] = smoothedBands[i]
-            }
-        }
-    }
-
-    fun reset() {
-        windowFill = 0
-        synchronized(snapshotLock) {
-            for (i in 0 until BAND_COUNT) {
-                smoothedBands[i] = 0f
-                snapshotBands[i] = 0f
-            }
-        }
-    }
-
-    companion object {
-        const val BAND_COUNT = 12
-        private const val WINDOW_SIZE = 128
-
-        val BAND_FREQUENCIES_HZ = floatArrayOf(
-            55f, 110f, 180f, 300f, 500f, 820f,
-            1300f, 2100f, 3400f, 5200f, 7800f, 11200f,
-        )
-
-        private val HANN_LUT = FloatArray(WINDOW_SIZE) { i ->
-            (0.5 * (1.0 - kotlin.math.cos(2.0 * Math.PI * i / (WINDOW_SIZE - 1)))).toFloat()
-        }
     }
 }

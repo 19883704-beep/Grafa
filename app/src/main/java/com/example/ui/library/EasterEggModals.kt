@@ -74,7 +74,6 @@ import com.example.ui.theme.LocalGrafenoVisualConfig
 import com.example.ui.theme.GrafenoHapticEvent
 import com.example.ui.theme.GrafenoTransitions
 import java.util.Locale
-import kotlin.math.roundToInt
 
 @Composable
 internal fun CineOracleDialog(
@@ -347,6 +346,24 @@ internal fun CinephilePassportSheet(
         CinephilePassportCalculator.compute(stats, catalogTitles)
     }
 
+    val radarReveal = remember(metrics) { Animatable(0f) }
+    LaunchedEffect(metrics, visualConfig.reduceMotion, visualConfig.motionProfile) {
+        if (visualConfig.reduceMotion || visualConfig.motionProfile == MotionProfile.INSTANT) {
+            radarReveal.snapTo(1f)
+        } else {
+            radarReveal.snapTo(0.15f)
+            radarReveal.animateTo(
+                targetValue = 1f,
+                animationSpec = GrafenoTransitions.floatSpec(
+                    config = visualConfig,
+                    baseMs = 460,
+                    dampingRatio = 0.84f,
+                    stiffness = 260f,
+                ),
+            )
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -387,8 +404,9 @@ internal fun CinephilePassportSheet(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Row(
+                        modifier = Modifier.weight(1f),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Box(
                             modifier = Modifier
@@ -412,11 +430,15 @@ internal fun CinephilePassportSheet(
                                     letterSpacing = 0.8.sp,
                                 ),
                                 color = visualConfig.amberAccent,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                text = "Expediente oficial • ${metrics.archetypeBadge}",
+                                text = "Historial global • ${metrics.archetypeBadge}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = visualConfig.inkSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -436,26 +458,54 @@ internal fun CinephilePassportSheet(
                 }
 
                 Surface(
-                    color = accent.copy(alpha = 0.12f),
-                    border = BorderStroke(1.dp, accent.copy(alpha = 0.40f)),
+                    color = accent.copy(alpha = 0.10f),
+                    border = BorderStroke(1.dp, accent.copy(alpha = 0.34f)),
                     shape = RoundedCornerShape(16.dp),
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text(
-                            text = metrics.archetypeTitle,
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                            color = visualConfig.inkPrimary,
-                        )
-                        Text(
-                            text = metrics.archetypeSubtitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = visualConfig.inkSecondary,
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(
+                                text = metrics.archetypeTitle,
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                color = visualConfig.inkPrimary,
+                            )
+                            Text(
+                                text = metrics.archetypeSubtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = visualConfig.inkSecondary,
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            val slotText = if (metrics.peakSlotSharePercent > 0) {
+                                "${metrics.peakSlotLabel} (${metrics.peakSlotSharePercent}%)"
+                            } else {
+                                metrics.peakSlotLabel
+                            }
+                            PassportBehaviorChip(
+                                label = slotText,
+                                accent = visualConfig.amberAccent,
+                                modifier = Modifier.weight(1.4f),
+                            )
+                            PassportBehaviorChip(
+                                label = String.format(Locale.US, "%.2fx media", metrics.averageSpeed),
+                                accent = accent,
+                                modifier = Modifier.weight(0.9f),
+                            )
+                            PassportBehaviorChip(
+                                label = "Racha ${metrics.bestStreakDays}d",
+                                accent = visualConfig.emeraldAccent,
+                                modifier = Modifier.weight(0.8f),
+                            )
+                        }
                     }
                 }
 
@@ -463,42 +513,43 @@ internal fun CinephilePassportSheet(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(196.dp),
+                        .height(206.dp),
                     contentAlignment = Alignment.Center,
                 ) {
+                    val reveal = radarReveal.value.coerceIn(0f, 1f)
                     PassportConstellationRadar(
-                        moviesScore = metrics.moviesScore,
-                        seriesScore = metrics.seriesScore,
-                        consistencyScore = metrics.consistencyScore,
-                        animeScore = metrics.animeScore,
+                        moviesScore = metrics.moviesScore * reveal,
+                        seriesScore = metrics.seriesScore * reveal,
+                        consistencyScore = metrics.consistencyScore * reveal,
+                        animeScore = metrics.animeScore * reveal,
                         accent = accent,
                         secondary = secondary,
                         gridColor = visualConfig.subtleBorderColor,
                         modifier = Modifier.size(164.dp),
                     )
-                    Text(
-                        text = "CINE",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    PassportAxisLabel(
+                        title = "CINE",
+                        percentText = "${metrics.moviesSharePercent}%",
                         color = accent,
                         modifier = Modifier.align(Alignment.TopCenter),
                     )
-                    Text(
-                        text = "SERIES",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    PassportAxisLabel(
+                        title = "SERIES",
+                        percentText = "${metrics.seriesSharePercent}%",
                         color = visualConfig.amberAccent,
-                        modifier = Modifier.align(Alignment.CenterEnd).padding(end = 10.dp),
+                        modifier = Modifier.align(Alignment.CenterEnd).padding(end = 6.dp),
                     )
-                    Text(
-                        text = "CONSTANCIA",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    PassportAxisLabel(
+                        title = "CONSTANCIA",
+                        percentText = "${metrics.completionRatePercent}%",
                         color = visualConfig.emeraldAccent,
                         modifier = Modifier.align(Alignment.BottomCenter),
                     )
-                    Text(
-                        text = "ANIME",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    PassportAxisLabel(
+                        title = "ANIME",
+                        percentText = "${metrics.animeSharePercent}%",
                         color = animeTint,
-                        modifier = Modifier.align(Alignment.CenterStart).padding(start = 10.dp),
+                        modifier = Modifier.align(Alignment.CenterStart).padding(start = 6.dp),
                     )
                 }
 
@@ -507,42 +558,133 @@ internal fun CinephilePassportSheet(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     PassportMetricCard(
-                        label = "Celuloide 35mm",
-                        value = "${metrics.reelMeters35mm} m",
-                        sub = "Longitud equivalente",
-                        accent = visualConfig.amberAccent,
-                        modifier = Modifier.weight(1f),
-                    )
-                    PassportMetricCard(
-                        label = "Tiempo ahorrado",
-                        value = "${metrics.minutesSavedBySpeed} min",
-                        sub = "Por velocidad >1.0x",
-                        accent = accent,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    PassportMetricCard(
-                        label = "Proyección total",
+                        label = "Proyección global",
                         value = String.format(Locale.US, "%.1f h", metrics.totalHoursWatched),
-                        sub = "${(metrics.totalHoursWatched * 60f).roundToInt()} min acumulados",
+                        sub = "${metrics.totalMinutesWatched} min acumulados",
                         accent = secondary,
                         modifier = Modifier.weight(1f),
                     )
                     PassportMetricCard(
                         label = "Completado",
                         value = "${metrics.completionRatePercent}%",
-                        sub = "${stats.completedTitlesCount}/${stats.totalLibraryTitlesCount.coerceAtLeast(catalogTitles.size)} títulos",
+                        sub = "${metrics.completedTitlesCount}/${metrics.totalLibraryTitlesCount} títulos",
                         accent = visualConfig.emeraldAccent,
                         modifier = Modifier.weight(1f),
                     )
                 }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    PassportMetricCard(
+                        label = "Metraje 35mm",
+                        value = "${metrics.reelMeters35mm} m",
+                        sub = "Longitud equivalente",
+                        accent = visualConfig.amberAccent,
+                        modifier = Modifier.weight(1f),
+                    )
+                    PassportMetricCard(
+                        label = "Tiempo optimizado",
+                        value = "${metrics.minutesSavedBySpeed} min",
+                        sub = if (metrics.currentStreakDays > 0) {
+                            "Racha actual: ${metrics.currentStreakDays}d"
+                        } else {
+                            "Por velocidad >1.0x"
+                        },
+                        accent = accent,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+
+                val topTitle = metrics.topTitleName
+                if (!topTitle.isNullOrBlank() && metrics.topTitleMinutes > 0) {
+                    Surface(
+                        color = visualConfig.subtleSurfaceFill,
+                        border = BorderStroke(1.dp, visualConfig.subtleBorderColor),
+                        shape = RoundedCornerShape(14.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                Text(
+                                    text = "Título más visto",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = visualConfig.inkTertiary,
+                                )
+                                Text(
+                                    text = topTitle,
+                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = visualConfig.inkPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Text(
+                                text = "${metrics.topTitleMinutes} min",
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                color = accent,
+                            )
+                        }
+                    }
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun PassportBehaviorChip(
+    label: String,
+    accent: Color,
+    modifier: Modifier = Modifier,
+) {
+    val visualConfig = LocalGrafenoVisualConfig.current
+    Surface(
+        modifier = modifier,
+        color = visualConfig.subtleSurfaceFill,
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.28f)),
+        shape = RoundedCornerShape(10.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = visualConfig.inkPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+        )
+    }
+}
+
+@Composable
+private fun PassportAxisLabel(
+    title: String,
+    percentText: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    val visualConfig = LocalGrafenoVisualConfig.current
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+            color = color,
+        )
+        Text(
+            text = percentText,
+            style = MaterialTheme.typography.labelSmall,
+            color = visualConfig.inkTertiary,
+        )
     }
 }
 

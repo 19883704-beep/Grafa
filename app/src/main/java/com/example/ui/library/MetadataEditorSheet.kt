@@ -64,6 +64,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -207,7 +208,7 @@ fun MetadataEditorContent(
     var customFileName by remember(video.uri) { mutableStateOf(video.fileName) }
     var posterRemoteUrl by remember(video.uri) { mutableStateOf(video.posterRemoteUrl) }
     var activeSource by remember(video.uri) { mutableStateOf(video.metadataSource) }
-    var activeConfidence by remember(video.uri) { mutableStateOf(video.identificationConfidence) }
+    var activeConfidence by remember(video.uri) { mutableFloatStateOf(video.identificationConfidence) }
     var lockManualEdits by remember(video.uri) { mutableStateOf(true) }
     var applyCoverToSeries by remember(video.uri) { mutableStateOf(true) }
     var dirtyManual by remember(video.uri) { mutableStateOf(false) }

@@ -208,7 +208,6 @@ class PreferencesDataStore(private val context: Context) {
         val OFFLINE_SUB_TARGET_LANG = stringPreferencesKey("offline_sub_target_lang")
         val DAILY_GOAL_MINUTES = intPreferencesKey("daily_goal_minutes")
 
-        val ENABLE_DEMO_VIDEO = booleanPreferencesKey("enable_demo_video")
         val DEFAULT_CATALOG_SORT = stringPreferencesKey("default_catalog_sort")
         val SCAN_MEDIASTORE_VIDEOS = booleanPreferencesKey("scan_mediastore_videos")
         val MIN_VIDEO_DURATION_SEC = intPreferencesKey("min_video_duration_seconds")
@@ -232,10 +231,7 @@ class PreferencesDataStore(private val context: Context) {
         val AUTO_IDENTIFY_ON_SCAN = booleanPreferencesKey("auto_identify_on_scan")
 
         val UNLOCKED_EASTER_EGGS = stringPreferencesKey("unlocked_easter_eggs_v1")
-        val EE_PROJECTOR_35MM = booleanPreferencesKey("ee_projector_35mm")
-        val EE_DIRECTORS_CUT_HUD = booleanPreferencesKey("ee_directors_cut_hud")
         val EE_HOME_FILTER = stringPreferencesKey("ee_home_filter")
-        val EE_PRISM_OVERDRIVE = booleanPreferencesKey("ee_prism_overdrive")
 
         val ERROR_LOGGING_AUTHORIZED = booleanPreferencesKey("error_logging_authorized")
         val AUTO_SELF_HEAL_ENABLED = booleanPreferencesKey("auto_self_heal_enabled")
@@ -425,7 +421,6 @@ class PreferencesDataStore(private val context: Context) {
                 ).let { if (it.supportsTarget) it else OfflineSubtitleLanguage.SPANISH },
                 dailyGoalMinutes = prefs[Keys.DAILY_GOAL_MINUTES] ?: 60,
 
-                enableDemoVideo = prefs[Keys.ENABLE_DEMO_VIDEO] ?: true,
                 defaultCatalogSort = enumOrDefault(prefs[Keys.DEFAULT_CATALOG_SORT], SortOption.RECENT),
                 scanMediaStoreVideos = prefs[Keys.SCAN_MEDIASTORE_VIDEOS] ?: true,
                 minVideoDurationSeconds = prefs[Keys.MIN_VIDEO_DURATION_SEC] ?: 0,
@@ -456,10 +451,7 @@ class PreferencesDataStore(private val context: Context) {
                 autoIdentifyOnScan = prefs[Keys.AUTO_IDENTIFY_ON_SCAN] ?: false,
 
                 unlockedEasterEggs = parseUnlockedEasterEggs(prefs[Keys.UNLOCKED_EASTER_EGGS]),
-                easterEggProjector35mm = prefs[Keys.EE_PROJECTOR_35MM] ?: false,
-                easterEggDirectorsCutHud = prefs[Keys.EE_DIRECTORS_CUT_HUD] ?: false,
                 easterEggHomeFilter = enumOrDefault(prefs[Keys.EE_HOME_FILTER], EasterEggHomeFilter.NONE),
-                easterEggPrismOverdrive = prefs[Keys.EE_PRISM_OVERDRIVE] ?: false,
                 errorLoggingAuthorized = prefs[Keys.ERROR_LOGGING_AUTHORIZED] ?: true,
                 autoSelfHealEnabled = prefs[Keys.AUTO_SELF_HEAL_ENABLED] ?: true,
             )
@@ -1191,10 +1183,6 @@ class PreferencesDataStore(private val context: Context) {
     }
 
     // --- Library & AI ---
-    suspend fun updateEnableDemoVideo(enabled: Boolean) {
-        context.grafenoPrefsDataStore.edit { it[Keys.ENABLE_DEMO_VIDEO] = enabled }
-    }
-
     suspend fun updateDefaultCatalogSort(sort: SortOption) {
         context.grafenoPrefsDataStore.edit { it[Keys.DEFAULT_CATALOG_SORT] = sort.name }
     }
@@ -1278,7 +1266,7 @@ class PreferencesDataStore(private val context: Context) {
         context.grafenoPrefsDataStore.edit { it[Keys.AUTO_IDENTIFY_ON_SCAN] = enabled }
     }
 
-    // --- Bóveda Secreta & Easter Eggs ---
+    // --- Modos ocultos y Pasaporte ---
     suspend fun unlockEasterEgg(id: EasterEggId, unlockedAtMs: Long = System.currentTimeMillis()): Boolean {
         var newlyUnlocked = false
         context.grafenoPrefsDataStore.edit { prefs ->
@@ -1292,20 +1280,8 @@ class PreferencesDataStore(private val context: Context) {
         return newlyUnlocked
     }
 
-    suspend fun updateEasterEggProjector35mm(enabled: Boolean) {
-        context.grafenoPrefsDataStore.edit { it[Keys.EE_PROJECTOR_35MM] = enabled }
-    }
-
-    suspend fun updateEasterEggDirectorsCutHud(enabled: Boolean) {
-        context.grafenoPrefsDataStore.edit { it[Keys.EE_DIRECTORS_CUT_HUD] = enabled }
-    }
-
     suspend fun updateEasterEggHomeFilter(filter: EasterEggHomeFilter) {
         context.grafenoPrefsDataStore.edit { it[Keys.EE_HOME_FILTER] = filter.name }
-    }
-
-    suspend fun updateEasterEggPrismOverdrive(enabled: Boolean) {
-        context.grafenoPrefsDataStore.edit { it[Keys.EE_PRISM_OVERDRIVE] = enabled }
     }
 
     suspend fun resetAppearanceToDefaults() {

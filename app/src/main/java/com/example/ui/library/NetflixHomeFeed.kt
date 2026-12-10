@@ -118,7 +118,6 @@ fun NetflixHomeFeed(
     onAddFolder: () -> Unit,
     onPickVideos: () -> Unit,
     onAddHttpsStream: (() -> Unit)? = null,
-    onEnableDemoVideo: (() -> Unit)? = null,
     onSearchSubmit: () -> Unit = {},
     onLongPressAllCategory: () -> Unit = {},
 ) {
@@ -229,7 +228,6 @@ fun NetflixHomeFeed(
                         onAddFolder = onAddFolder,
                         onPickVideos = onPickVideos,
                         onAddHttpsStream = onAddHttpsStream,
-                        onEnableDemoVideo = if (!state.settings.enableDemoVideo) onEnableDemoVideo else null,
                     )
                 }
             } else if (isSearching) {
@@ -828,7 +826,6 @@ private fun HomeEmptyLibraryCard(
     onAddFolder: () -> Unit,
     onPickVideos: () -> Unit,
     onAddHttpsStream: (() -> Unit)? = null,
-    onEnableDemoVideo: (() -> Unit)? = null,
 ) {
     val visualConfig = LocalGrafenoVisualConfig.current
     FrostedGlassSurface(
@@ -926,30 +923,6 @@ private fun HomeEmptyLibraryCard(
                         text = stringResource(R.string.https_stream_title),
                         color = visualConfig.inkPrimary,
                         maxLines = 1,
-                    )
-                }
-            }
-            if (onEnableDemoVideo != null) {
-                OutlinedButton(
-                    onClick = onEnableDemoVideo,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .testTag("empty_enable_demo_button"),
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, visualConfig.accentColor.copy(alpha = 0.55f)),
-                ) {
-                    GrafenoEnhancedIcon(
-                        imageVector = Icons.Rounded.PlayArrow,
-                        contentDescription = null,
-                        tint = visualConfig.accentColor,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "Activar video demo (30s • 2K)",
-                        color = visualConfig.accentColor,
-                        fontWeight = FontWeight.SemiBold,
                     )
                 }
             }

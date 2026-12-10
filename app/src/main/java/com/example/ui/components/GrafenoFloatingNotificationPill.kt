@@ -98,11 +98,7 @@ private fun resolveNotificationVisualSpec(
     val lower = message.lowercase()
     return when {
         "secreto desbloqueado" in lower ||
-            "bóveda" in lower ||
             "oráculo" in lower ||
-            "35mm" in lower ||
-            "prism" in lower ||
-            "director's cut" in lower ||
             "pasaporte" in lower ||
             "noir" in lower ||
             "matrix" in lower -> {
@@ -461,7 +457,6 @@ fun GrafenoFloatingNotificationPill(
                     Box(
                         modifier = specularOverlayModifier
                             .grafenoDualChromaticBorder(cornerRadius = shadowCornerDp, strokeWidth = 1.2.dp)
-                            .grafenoPrismOverdriveHalo(cornerRadius = shadowCornerDp, strokeWidth = 1.35.dp)
                             .grafenoAnamorphicAccentSweep(cornerRadius = shadowCornerDp)
                             .grafenoSpecularSheen(accentColor = activeAccent, cornerRadius = shadowCornerDp)
                             .animateContentSize(animationSpec = sizeSpec),

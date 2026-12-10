@@ -1,12 +1,13 @@
 package com.example.core.model
 
 import androidx.compose.runtime.Immutable
+import java.util.Locale
 import kotlin.math.roundToInt
 
 enum class EasterEggCategory(val label: String) {
-    PRO_TOOL("Herramienta Pro"),
-    VISUAL_EFFECT("Espectáculo Visual"),
-    UTILITY_DISCOVERY("Utilidad + Sensor"),
+    PRO_TOOL("Expediente"),
+    VISUAL_EFFECT("Efecto visual"),
+    UTILITY_DISCOVERY("Descubrimiento"),
 }
 
 enum class EasterEggHomeFilter(
@@ -29,79 +30,44 @@ enum class EasterEggId(
     val scopeDescription: String,
     val supportsToggle: Boolean,
 ) {
-    PROJECTOR_35MM(
-        code = "EE-01",
-        title = "Proyector 35mm Clásico",
-        areaLabel = "Reproductor",
-        category = EasterEggCategory.VISUAL_EFFECT,
-        activationRule = "Toca 7 veces seguidas el título del video en la barra superior del reproductor.",
-        crypticHint = "En la sala oscura, toca siete veces el título proyectado sobre la pantalla...",
-        summary = "Emulación óptica de celuloide 35mm acelerada por GPU (AGSL en Android 13+) con grano orgánico de haluro de plata, viñeta cálida de obturador, micro-pulso a 24 fps y marca de cambio de bobina cada 20s.",
-        scopeDescription = "Solo reproductor (pausado automáticamente en PiP y atenuado si Reducir movimiento está activo).",
-        supportsToggle = true,
-    ),
-    DIRECTORS_CUT_HUD(
-        code = "EE-02",
-        title = "Director's Cut & Espectro PCM",
-        areaLabel = "Reproductor",
-        category = EasterEggCategory.PRO_TOOL,
-        activationRule = "Mantén pulsado (~700 ms) el botón «Velocidad» en la barra inferior del reproductor.",
-        crypticHint = "Sostén el control de velocidad mientras la cinta gira para ver los instrumentos de cabina...",
-        summary = "Monitor técnico flotante estilo broadcast con códec real, resolución, HDR/espacio de color, FPS, perfil de decodificación, búfer y analizador de espectro PCM de 12 bandas en vivo sin permisos de micrófono.",
-        scopeDescription = "Reproductor (conmutación en vivo sobre Media3 sin permiso RECORD_AUDIO).",
-        supportsToggle = true,
-    ),
     TERMINAL_NOIR_MATRIX(
-        code = "EE-03",
+        code = "EE-01",
         title = "Protocolo Terminal (//noir & //matrix)",
         areaLabel = "Inicio",
         category = EasterEggCategory.VISUAL_EFFECT,
-        activationRule = "Escribe //noir, //matrix, //prism, //vault o //clear en el buscador de Inicio.",
-        crypticHint = "El buscador principal responde a órdenes secretas que comienzan con doble barra diagonal //",
-        summary = "Intérprete de terminal oculto: //noir aplica revelado monocromo de alto contraste sobre el catálogo; //matrix despliega lluvia fósforo verde GPU/Canvas; //prism activa aberración prismática y //vault abre la Bóveda.",
-        scopeDescription = "Pestaña Inicio y Series (el prefijo // garantiza cero colisión con búsquedas reales como «Matrix»).",
+        activationRule = "Escribe //noir, //matrix o //clear en el buscador de Inicio.",
+        crypticHint = "El buscador principal responde a órdenes que comienzan con doble barra diagonal //",
+        summary = "Intérprete oculto: //noir aplica revelado monocromo sobre el catálogo; //matrix activa lluvia fósforo verde en segundo plano y //clear restaura el modo normal.",
+        scopeDescription = "Pestaña Inicio y Series (el prefijo // evita conflictos con búsquedas reales como «Matrix»).",
         supportsToggle = true,
     ),
     CINE_ORACLE(
-        code = "EE-04",
-        title = "Cine-Oráculo (Shake-to-Shuffle)",
+        code = "EE-02",
+        title = "Cine-Oráculo",
         areaLabel = "Inicio / Series",
         category = EasterEggCategory.UTILITY_DISCOVERY,
-        activationRule = "Agita el teléfono con decisión en Inicio o Series (o mantén pulsado el chip «Todo» 1 segundo).",
+        activationRule = "Agita el teléfono en Inicio o Series (o mantén pulsado el filtro «Todo» 1 segundo).",
         crypticHint = "Cuando no sepas qué ver, agita el dispositivo en Inicio o sostén el filtro «Todo»...",
-        summary = "Ruleta cinéfila con física de resorte a 120 Hz y pulsos hápticos sincronizados que selecciona un título al azar de tu biblioteca (priorizando pendientes o en progreso) para reproducirlo al instante.",
-        scopeDescription = "Pestañas Inicio y Series (acelerómetro activo solo en primer plano con cooldown de 2.5s).",
+        summary = "Selector aleatorio con respuesta háptica que elige un título de tu biblioteca priorizando pendientes o en progreso.",
+        scopeDescription = "Pestañas Inicio y Series.",
         supportsToggle = false,
     ),
     CINEPHILE_PASSPORT(
-        code = "EE-05",
+        code = "EE-03",
         title = "Pasaporte de Cineasta",
         areaLabel = "Estadísticas",
         category = EasterEggCategory.PRO_TOOL,
-        activationRule = "Toca 5 veces rápidas la insignia «Auto IA» en la esquina superior de Estadísticas.",
-        crypticHint = "El pequeño sello «Auto IA» en Estadísticas oculta tu expediente oficial de espectador...",
-        summary = "Genera tu perfil arquetípico real según tu historial Room, calcula metros equivalentes de película 35mm proyectada, horas ahorradas por velocidad >1.0x y dibuja una constelación radar de 4 ejes.",
-        scopeDescription = "Pestaña Estadísticas y Bóveda Secreta (métricas 100% reales derivadas de tu biblioteca).",
+        activationRule = "Toca 5 veces continuas el botón circular de estadística en la esquina superior de Estadísticas.",
+        crypticHint = "El botón circular de estadística junto a los filtros guarda tu expediente personal.",
+        summary = "Analiza tu historial acumulado real, calcula tu franja horaria dominante, ritmo medio, rachas, metraje equivalente y radar de preferencias.",
+        scopeDescription = "Pestaña Estadísticas (métricas globales reales de toda tu biblioteca).",
         supportsToggle = false,
-    ),
-    PRISM_OVERDRIVE_VAULT(
-        code = "EE-06",
-        title = "Bóveda Secreta & Prism Overdrive 2K+",
-        areaLabel = "Ajustes",
-        category = EasterEggCategory.VISUAL_EFFECT,
-        activationRule = "Toca 7 veces la tarjeta «Estado de módulos aislados» en Ajustes → Sistema y caché.",
-        crypticHint = "Como en todo buen sistema Android, toca siete veces el diagnóstico de módulos internos...",
-        summary = "Desbloquea el acceso permanente a la Bóveda Secreta en Ajustes y activa Prism Overdrive 2K+: un borde y halo de dispersión cromática multi-espectro en tiempo real a 120 Hz para tarjetas y píldoras.",
-        scopeDescription = "Global (Ajustes Hub, tarjetas destacadas y píldoras flotantes; respeta ahorro e Instantáneo).",
-        supportsToggle = true,
     ),
 }
 
 sealed interface TerminalCommandResult {
     data object NotACommand : TerminalCommandResult
     data class ApplyHomeFilter(val filter: EasterEggHomeFilter) : TerminalCommandResult
-    data object TogglePrismOverdrive : TerminalCommandResult
-    data object OpenVault : TerminalCommandResult
     data class UnknownCommand(val rawCommand: String) : TerminalCommandResult
 }
 
@@ -113,8 +79,6 @@ object EasterEggTerminalParser {
             "//noir", "//cine-noir" -> TerminalCommandResult.ApplyHomeFilter(EasterEggHomeFilter.NOIR)
             "//matrix", "//phosphor" -> TerminalCommandResult.ApplyHomeFilter(EasterEggHomeFilter.MATRIX)
             "//clear", "//normal", "//reset" -> TerminalCommandResult.ApplyHomeFilter(EasterEggHomeFilter.NONE)
-            "//prism", "//overdrive" -> TerminalCommandResult.TogglePrismOverdrive
-            "//vault", "//boveda", "//bóveda", "//secrets" -> TerminalCommandResult.OpenVault
             else -> TerminalCommandResult.UnknownCommand(trimmed)
         }
     }
@@ -126,13 +90,27 @@ data class CinephilePassportMetrics(
     val archetypeSubtitle: String,
     val archetypeBadge: String,
     val totalHoursWatched: Float,
+    val totalMinutesWatched: Int,
     val reelMeters35mm: Int,
     val minutesSavedBySpeed: Int,
+    val averageSpeed: Float,
     val completionRatePercent: Int,
+    val completedTitlesCount: Int,
+    val watchedTitlesCount: Int,
+    val totalLibraryTitlesCount: Int,
+    val currentStreakDays: Int,
+    val bestStreakDays: Int,
+    val peakSlotLabel: String,
+    val peakSlotSharePercent: Int,
+    val moviesSharePercent: Int,
+    val seriesSharePercent: Int,
+    val animeSharePercent: Int,
     val moviesScore: Float,
     val seriesScore: Float,
     val animeScore: Float,
     val consistencyScore: Float,
+    val topTitleName: String?,
+    val topTitleMinutes: Int,
 )
 
 object CinephilePassportCalculator {
@@ -145,6 +123,7 @@ object CinephilePassportCalculator {
     ): CinephilePassportMetrics {
         val totalMs = stats.totalWatchTimeMs.coerceAtLeast(0L)
         val totalMinutes = totalMs / 60_000.0
+        val totalMinutesRounded = totalMinutes.roundToInt().coerceAtLeast(0)
         val totalHours = (totalMinutes / 60.0).toFloat()
         val reelMeters = (totalMinutes * METERS_PER_MINUTE_35MM).roundToInt()
 
@@ -156,79 +135,146 @@ object CinephilePassportCalculator {
             0
         }
 
-        val totalCatMs = (stats.moviesWatchTimeMs + stats.seriesWatchTimeMs + stats.animeWatchTimeMs)
-            .coerceAtLeast(1L)
-            .toFloat()
-        val moviesRatio = (stats.moviesWatchTimeMs / totalCatMs).coerceIn(0f, 1f)
-        val seriesRatio = (stats.seriesWatchTimeMs / totalCatMs).coerceIn(0f, 1f)
-        val animeRatio = (stats.animeWatchTimeMs / totalCatMs).coerceIn(0f, 1f)
+        val totalCatMs = stats.moviesWatchTimeMs + stats.seriesWatchTimeMs + stats.animeWatchTimeMs
+        val moviesRatio = if (totalCatMs > 0L) (stats.moviesWatchTimeMs.toFloat() / totalCatMs.toFloat()).coerceIn(0f, 1f) else 0f
+        val seriesRatio = if (totalCatMs > 0L) (stats.seriesWatchTimeMs.toFloat() / totalCatMs.toFloat()).coerceIn(0f, 1f) else 0f
+        val animeRatio = if (totalCatMs > 0L) (stats.animeWatchTimeMs.toFloat() / totalCatMs.toFloat()).coerceIn(0f, 1f) else 0f
 
-        val totalLib = stats.totalLibraryTitlesCount.coerceAtLeast(catalogTitles.size).coerceAtLeast(1)
-        val completionPct = ((stats.completedTitlesCount.toFloat() / totalLib.toFloat()) * 100f)
-            .roundToInt()
-            .coerceIn(0, 100)
-        val streakScore = (stats.bestStreakDays.coerceAtLeast(stats.currentStreakDays) / 14f).coerceIn(0.08f, 1f)
-        val consistency = (0.45f * streakScore + 0.55f * (completionPct / 100f)).coerceIn(0.10f, 1f)
+        val moviesPct = (moviesRatio * 100f).roundToInt()
+        val seriesPct = (seriesRatio * 100f).roundToInt()
+        val animePct = (animeRatio * 100f).roundToInt()
 
+        val totalLib = stats.totalLibraryTitlesCount.coerceAtLeast(catalogTitles.size)
+        val completionPct = if (totalLib > 0) {
+            ((stats.completedTitlesCount.toFloat() / totalLib.toFloat()) * 100f)
+                .roundToInt()
+                .coerceIn(0, 100)
+        } else {
+            0
+        }
+        val watchedRatio = if (totalLib > 0) {
+            (stats.watchedTitlesCount.toFloat() / totalLib.toFloat()).coerceIn(0f, 1f)
+        } else {
+            0f
+        }
+        val streakFactor = (stats.bestStreakDays.coerceAtLeast(stats.currentStreakDays) / 14f).coerceIn(0f, 1f)
+        val consistency = (0.45f * streakFactor + 0.35f * (completionPct / 100f) + 0.20f * watchedRatio).coerceIn(0f, 1f)
+
+        val totalSlotMs = stats.timeOfDayBreakdown.sumOf { it.watchedMs }.coerceAtLeast(0L)
         val peakSlot = stats.peakTimeSlot
+        val peakSlotMs = peakSlot?.let { slot ->
+            stats.timeOfDayBreakdown.firstOrNull { it.slot == slot }?.watchedMs ?: 0L
+        } ?: 0L
+        val peakSharePct = if (totalSlotMs > 0L && peakSlotMs > 0L) {
+            ((peakSlotMs.toFloat() / totalSlotMs.toFloat()) * 100f).roundToInt().coerceIn(1, 100)
+        } else {
+            0
+        }
+        val peakSlotLabel = peakSlot?.let { "${it.label} (${it.rangeLabel})" } ?: "Sin registro"
+
+        val dominantCategoryText = when {
+            totalCatMs <= 0L -> null
+            animeRatio >= moviesRatio && animeRatio >= seriesRatio -> "anime"
+            seriesRatio >= moviesRatio && seriesRatio >= animeRatio -> "series"
+            else -> "películas"
+        }
+        val peakPhrase = if (peakSlot != null && peakSharePct >= 30) {
+            ", con mayor actividad por la ${peakSlot.label.lowercase()} ($peakSharePct%)"
+        } else {
+            ""
+        }
+
         val (title, subtitle, badge) = when {
             totalMinutes < 3.0 -> Triple(
-                "Proyeccionista Aprendiz",
-                "Tu primera bobina está lista: reproduce un título para calibrar tu perfil cinéfilo.",
-                "BOBINA 01",
+                "Inicio de Bitácora",
+                if (totalLib > 0) {
+                    "Tienes $totalLib títulos listos en tu colección; reproduce alguno para trazar tu perfil."
+                } else {
+                    "Reproduce cualquier película, serie o anime para comenzar a registrar tus hábitos."
+                },
+                "SIN ACTIVIDAD",
             )
-            peakSlot == TimeOfDaySlot.LATE_NIGHT -> Triple(
-                "Búho Nocturno 4K",
-                "Tu pico de proyección ocurre de madrugada; los contrastes OLED son tu hábitat natural.",
-                "SESIÓN 00–06H",
+            peakSlot == TimeOfDaySlot.LATE_NIGHT && (peakSharePct == 0 || peakSharePct >= 35) -> Triple(
+                "Búho Nocturno",
+                buildString {
+                    if (peakSharePct > 0) {
+                        append("El $peakSharePct% de tus sesiones ocurre de madrugada")
+                    } else {
+                        append("Tu mayor actividad se concentra de madrugada")
+                    }
+                    if (dominantCategoryText != null) {
+                        append(", con preferencia habitual por $dominantCategoryText.")
+                    } else {
+                        append(", aprovechando las horas tranquilas.")
+                    }
+                },
+                "MADRUGADA · 00–06H",
             )
-            animeRatio >= 0.50f -> Triple(
-                "Archivista Sakuga",
-                "Dominas el catálogo de anime con ojo atento a cada cuadro y subtítulo.",
-                "ANIME ${(animeRatio * 100).roundToInt()}%",
+            animeRatio >= 0.48f -> Triple(
+                "Seguidor de Anime",
+                "El anime concentra el $animePct% de tu tiempo total$peakPhrase.",
+                "ANIME $animePct%",
             )
-            seriesRatio >= 0.52f -> Triple(
-                "Maratonista de Temporadas",
-                "Encadenas episodios sin perder el hilo narrativo de tu colección.",
-                "SERIES ${(seriesRatio * 100).roundToInt()}%",
+            seriesRatio >= 0.50f -> Triple(
+                "Maratonista de Series",
+                "Las series suman el $seriesPct% de tu historial, encadenando episodios con continuidad$peakPhrase.",
+                "SERIES $seriesPct%",
             )
             avgSpeed >= 1.25f -> Triple(
-                "Crononauta de Ritmo",
-                "Aceleras la reproducción sin sacrificar nitidez, ganando $minutesSaved min extra.",
-                String.format(java.util.Locale.US, "%.2fx AVG", avgSpeed),
+                "Ritmo Acelerado",
+                "Mantienes una velocidad media de ${String.format(Locale.US, "%.2fx", avgSpeed)} y has optimizado $minutesSaved min.",
+                String.format(Locale.US, "%.2fx MEDIA", avgSpeed),
             )
-            stats.currentStreakDays >= 5 -> Triple(
-                "Crítico Incombustible",
-                "Mantienes una racha activa de ${stats.currentStreakDays} días consecutivos frente a la pantalla.",
+            stats.currentStreakDays >= 4 -> Triple(
+                "Hábito Constante",
+                "Llevas ${stats.currentStreakDays} días seguidos viendo contenido, con una mejor racha de ${stats.bestStreakDays} días.",
                 "${stats.currentStreakDays}D RACHA",
             )
             moviesRatio >= 0.55f -> Triple(
-                "Purista de Sala Oscura",
-                "Prefieres largometrajes completos con ritmo fiel de proyección cinematográfica.",
-                "CINE ${(moviesRatio * 100).roundToInt()}%",
+                "Amante del Cine",
+                "Las películas abarcan el $moviesPct% de tu tiempo acumulado$peakPhrase.",
+                "CINE $moviesPct%",
             )
             else -> Triple(
-                "Curador Ecléctico",
-                "Equilibras películas, series y anime con precisión de director de programación.",
-                "$totalLib TÍTULOS",
+                "Espectador Versátil",
+                "Alternas películas ($moviesPct%), series ($seriesPct%) y anime ($animePct%)$peakPhrase.",
+                "${stats.watchedTitlesCount.coerceAtLeast(1)} VISTOS",
             )
         }
 
-        // Boost radar legs smoothly so non-zero ratios read clearly on the 4-axis diamond
-        fun normalizeAxis(raw: Float): Float = if (totalMs == 0L) 0.18f else (0.16f + raw * 0.84f).coerceIn(0.16f, 1f)
+        val topTitle = stats.topTitles.firstOrNull()
+        val topTitleMinutes = ((topTitle?.watchedMs ?: 0L) / 60_000L).toInt().coerceAtLeast(0)
+
+        // Keep non-zero legs readable on the 4-axis diamond while remaining strictly proportional
+        fun normalizeAxis(raw: Float): Float =
+            if (totalCatMs <= 0L) 0.16f else (0.14f + raw * 0.86f).coerceIn(0.14f, 1f)
 
         return CinephilePassportMetrics(
             archetypeTitle = title,
             archetypeSubtitle = subtitle,
             archetypeBadge = badge,
             totalHoursWatched = totalHours,
+            totalMinutesWatched = totalMinutesRounded,
             reelMeters35mm = reelMeters,
             minutesSavedBySpeed = minutesSaved,
+            averageSpeed = avgSpeed,
             completionRatePercent = completionPct,
+            completedTitlesCount = stats.completedTitlesCount,
+            watchedTitlesCount = stats.watchedTitlesCount,
+            totalLibraryTitlesCount = totalLib,
+            currentStreakDays = stats.currentStreakDays,
+            bestStreakDays = stats.bestStreakDays,
+            peakSlotLabel = peakSlotLabel,
+            peakSlotSharePercent = peakSharePct,
+            moviesSharePercent = moviesPct,
+            seriesSharePercent = seriesPct,
+            animeSharePercent = animePct,
             moviesScore = normalizeAxis(moviesRatio),
             seriesScore = normalizeAxis(seriesRatio),
             animeScore = normalizeAxis(animeRatio),
-            consistencyScore = if (totalMs == 0L) 0.22f else (0.20f + consistency * 0.80f).coerceIn(0.20f, 1f),
+            consistencyScore = if (totalMs == 0L) 0.16f else (0.16f + consistency * 0.84f).coerceIn(0.16f, 1f),
+            topTitleName = topTitle?.title,
+            topTitleMinutes = topTitleMinutes,
         )
     }
 }
